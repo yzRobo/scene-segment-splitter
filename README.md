@@ -208,8 +208,11 @@ template. Key fields:
 
 ## Credits
 
-The Ed, Edd n Eddy episode numbering comes from [TVMaze](https://www.tvmaze.com)
-(CC BY-SA). Specials are listed as season 0.
+Most bundled episode lists are based on [TVMaze](https://www.tvmaze.com) data. The
+SpongeBob SquarePants, The Fairly OddParents and Invader Zim lists are based on
+[Wikipedia](https://en.wikipedia.org), which was also used to check the others.
+Both are licensed CC BY-SA. Each segment gets its own number, and some specials are
+listed as season 0.
 
 ## License
 

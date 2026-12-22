@@ -32,9 +32,9 @@ SeasonNumber,EpisodeNumber,EpisodeName,AbbvCombo
 1,31,Spacecase,S01E31
 1,32,Ratman,S01E32
 1,33,Dexter's Debt,S01E33
-1,34,Mandarker,S01E34
+1,34,Dexter's Rival,S01E34
 1,35,Bee Where?,S01E35
-1,36,Dexter's Rival,S01E36
+1,36,Mandarker,S01E36
 1,37,Inflata Dee Dee,S01E37
 1,38,Can't Nap,S01E38
 1,39,Monstory,S01E39
@@ -51,7 +51,7 @@ SeasonNumber,EpisodeNumber,EpisodeName,AbbvCombo
 2,11,Morning Stretch,S02E11
 2,12,Dee Dee Locks and the Ness Monster,S02E12
 2,13,Backfire,S02E13
-2,14,Book 'em,S02E14
+2,14,Book 'Em,S02E14
 2,15,Sister's Got a Brand New Bag,S02E15
 2,16,"Shoo, Shoe Gnomes",S02E16
 2,17,Lab of the Lost,S02E17
@@ -61,7 +61,7 @@ SeasonNumber,EpisodeNumber,EpisodeName,AbbvCombo
 2,21,Filet of Soul,S02E21
 2,22,Golden Diskette,S02E22
 2,23,Snowdown,S02E23
-2,24,*figure not included,S02E24
+2,24,Figure Not Included,S02E24
 2,25,Mock 5,S02E25
 2,26,Ewww That's Growth,S02E26
 2,27,Nuclear Confusion,S02E27
@@ -70,81 +70,81 @@ SeasonNumber,EpisodeNumber,EpisodeName,AbbvCombo
 2,30,Road Rash,S02E30
 2,31,Ocean Commotion,S02E31
 2,32,The Bus Boy,S02E32
-2,33,Things That Go Bonk in the Night,S02E33
+2,33,The Justice Friends: Things That Go Bonk in the Night,S02E33
 2,34,Ol' McDexter,S02E34
 2,35,Sassy Come Home,S02E35
 2,36,Photo Finish,S02E36
-2,37,Star Check: The Final Frontier,S02E37
-2,38,Dexter's Kitty,S02E38
-2,39,Vanishing Victim,S02E39
-2,40,"Go, Dexter's Laboratory!",S02E40
-2,41,Bubble Boy,S02E41
-2,42,Dee Dee's Tail,S02E42
-2,43,G.I.R.L. Squad,S02E43
-2,44,Sports-a-Poppin',S02E44
-2,45,Koos a la Goop a Goop,S02E45
-2,46,Project Dee Dee,S02E46
-2,47,Topped Off,S02E47
-2,48,Dee Dee's Rival,S02E48
-2,49,Pslyghtly Psycho,S02E49
-2,50,The Laughing,S02E50
-2,51,Dexter's Lab: A Story,S02E51
-2,52,Coupon for Craziness,S02E52
-2,53,Better Off Wet,S02E53
-2,54,Critical Mass,S02E54
-2,55,Puppet Pal,S02E55
-2,56,The Justice Friends: Krunk's Date,S02E56
-2,57,Dexter's Laboratory,S02E57
-2,58,Don't Be a Baby,S02E58
-2,59,Peltra,S02E59
-2,60,G.I.R.L. Squad,S02E60
-2,61,Unfortunate Cookie,S02E61
-2,62,The Muffin King,S02E62
-2,63,Picture Day,S02E63
-2,64,Now That's a Stretch,S02E64
-2,65,Dexter Detention,S02E65
-2,66,Decode of Honor,S02E66
-2,67,World's Greatest Mom,S02E67
-2,68,Ultrajerk 2000,S02E68
-2,69,Techno Turtle,S02E69
-2,70,Surprise!,S02E70
-2,71,Got Your Goat,S02E71
-2,72,Dee Dee Be Deep,S02E72
-2,73,911,S02E73
-2,74,Down in the Dumps,S02E74
-2,75,Unnatural Selection,S02E75
-2,76,Poetic Justice,S02E76
-2,77,The Koos is Loose,S02E77
-2,78,Dexter's new pet,S02E78
-2,79,Catch of the Day,S02E79
-2,80,Quiet Riot,S02E80
-2,81,Dad Is Disturbed,S02E81
-2,82,Framed,S02E82
-2,83,That's Using Your Head,S02E83
-2,84,DiM,S02E84
-2,85,Just an Old Fashioned Lab Song...,S02E85
-2,86,Repairanoid,S02E86
-2,87,S.T.A.R. Labs,S02E87
-2,88,Trapped with a Vengeance,S02E88
-2,89,The Parrot Trap,S02E89
-2,90,Dexter's Critical Condition,S02E90
-2,91,The Justice Friends: The Incredible Krunk,S02E91
-2,92,A Mom's Work is Never Done,S02E92
-2,93,My Mom vs. Your Mom,S02E93
-2,94,Mandark's new pet,S02E94
-2,95,"Go, Mandark!",S02E95
-2,96,The Dexter Files: Case of the Missing Robodexo,S02E96
-2,97,The Way of the Dee Dee,S02E97
-2,98,The Justice Friends: Say Uncle Sam,S02E98
-2,99,Tribe Called Girl,S02E99
-2,100,Dexter's Is Locked Out,S02E100
-2,101,The Old Switcharooms,S02E101
-2,102,Dexter's Lab: A Story,S02E102
-2,103,Dexter and Computress get Mandark!,S02E103
-2,104,Dexter's Punishment,S02E104
-2,105,Dexter's Debt,S02E105
-2,106,A Failed Experiment,S02E106
-2,107,The Rival,S02E107
+2,37,Star Check Unconventional,S02E37
+2,38,Dexter is Dirty,S02E38
+2,39,Ice Cream Scream,S02E39
+2,40,Decode of Honor,S02E40
+2,41,World's Greatest Mom,S02E41
+2,42,Ultrajerk 2000,S02E42
+2,43,Techno Turtle,S02E43
+2,44,Surprise!,S02E44
+2,45,Got Your Goat,S02E45
+2,46,Dee Dee Be Deep,S02E46
+2,47,911,S02E47
+2,48,Down in the Dumps,S02E48
+2,49,Unfortunate Cookie,S02E49
+2,50,The Muffin King,S02E50
+2,51,Picture Day,S02E51
+2,52,Now That's a Stretch,S02E52
+2,53,Dexter Detention,S02E53
+2,54,Don't Be a Baby,S02E54
+2,55,Peltra,S02E55
+2,56,G.I.R.L. Squad,S02E56
+2,57,Sports-a-Poppin',S02E57
+2,58,Koos a la Goop a Goop,S02E58
+2,59,Project Dee Dee,S02E59
+2,60,Topped Off,S02E60
+2,61,Dee Dee's Tail,S02E61
+2,62,No Power Trip,S02E62
+2,63,Sister Mom,S02E63
+2,64,The Laughing,S02E64
+2,65,Dexter's Lab: A Story,S02E65
+2,66,Coupon for Craziness,S02E66
+2,67,Better Off Wet,S02E67
+2,68,Critical Gas,S02E68
+2,69,Let's Save the World You Jerk!,S02E69
+2,70,Average Joe,S02E70
+2,71,Rushmore Rumble,S02E71
+2,72,A Boy and His Bug,S02E72
+2,73,You Vegetabelieve It!,S02E73
+2,74,Aye Aye Eyes,S02E74
+2,75,Dee Dee and the Man,S02E75
+2,76,Old Flame,S02E76
+2,77,Don't Be a Hero,S02E77
+2,78,My Favorite Martian,S02E78
+2,79,Paper Route Bout,S02E79
+2,80,The Old Switcharooms,S02E80
+2,81,Trick or Treehouse,S02E81
+2,82,Quiet Riot,S02E82
+2,83,Accent You Hate,S02E83
+2,84,Catch of the Day,S02E84
+2,85,Dad is Disturbed,S02E85
+2,86,Framed,S02E86
+2,87,That's Using Your Head,S02E87
+2,88,DiM,S02E88
+2,89,Just an Old Fashioned Lab Song...,S02E89
+2,90,Repairanoid,S02E90
+2,91,Sdrawkcab,S02E91
+2,92,The Continuum of Cartoon Fools,S02E92
+2,93,"Sun, Surf, and Science",S02E93
+2,94,Big Bots,S02E94
+2,95,Gooey Aliens That Control Your Mind,S02E95
+2,96,Misplaced in Space,S02E96
+2,97,Dee Dee's Rival,S02E97
+2,98,Pslyghtly Psycho,S02E98
+2,99,Game for a Game,S02E99
+2,100,Blackfoot and Slim,S02E100
+2,101,Trapped with a Vengeance,S02E101
+2,102,The Parrot Trap,S02E102
+2,103,Dexter and Computress Get Mandark!,S02E103
+2,104,The Justice Friends: Pain in the Mouth,S02E104
+2,105,Dexter Vs. Santa's Claws,S02E105
+2,106,Dyno-Might,S02E106
+2,107,LABretto,S02E107
 2,108,Last But Not Beast,S02E108
 3,1,Streaky Clean,S03E01
 3,2,A Dad Cartoon,S03E02
@@ -152,26 +152,39 @@ SeasonNumber,EpisodeNumber,EpisodeName,AbbvCombo
 3,4,Mind Over Chatter,S03E04
 3,5,A Quackor Cartoon,S03E05
 3,6,Momdark,S03E06
-3,7,Copping an Attitude,S03E07
-3,8,A Mandark Cartoon,S03E08
-3,9,A Mom Cartoon,S03E09
-3,10,The Grandparents,S03E10
-3,11,A Dee Dee Cartoon,S03E11
-3,12,Paperback Writer,S03E12
-3,13,Dexter's Instrumental,S03E13
-3,14,Dexter's Laboratory,S03E14
-3,15,The Lab of Tomorrow,S03E15
-3,16,Chicken Scratch,S03E16
-3,17,A Dexter Cartoon,S03E17
-3,18,Garage Sale,S03E18
-3,19,Poppa's Got a Brand New Badge,S03E19
-3,20,A Boy and His Bug,S03E20
-3,21,You Vegetabelieve It!,S03E21
-3,22,Bust a Rust,S03E22
-3,23,A Mandark Cartoon,S03E23
-3,24,My Dad vs. Your Dad,S03E24
+3,7,Copping an Aptitude,S03E07
+3,8,A Failed Lab Experiment,S03E08
+3,9,The Grand-Daddy of All Inventions,S03E09
+3,10,Poppa Wheely,S03E10
+3,11,A Mom Cartoon,S03E11
+3,12,The Mock Side of the Moon,S03E12
+3,13,If Memory Serves,S03E13
+3,14,A Mandark Cartoon,S03E14
+3,15,Tele Trauma,S03E15
+3,16,A Boy Named Sue,S03E16
+3,17,Lab on the Run,S03E17
+3,18,Dos Boot,S03E18
+3,19,A Dee Dee Cartoon,S03E19
+3,20,Would You Like That In The Can,S03E20
+3,21,That Magic Moment,S03E21
+3,22,A Silent Cartoon,S03E22
+3,23,Opposites Attract,S03E23
+3,24,Comic Relief,S03E24
+3,25,A Third Dad Cartoon,S03E25
+3,26,RoboDexo 3000,S03E26
+3,27,Glove at First Sight,S03E27
+3,28,A Mom & Dad Cartoon,S03E28
+3,29,Smells Like Victory,S03E29
+3,30,"Oh, Brother?",S03E30
+3,31,Another Dad Cartoon,S03E31
+3,32,Bar Exam,S03E32
+3,33,"Jeepers, Creepers, Where is Peepers?",S03E33
+3,34,"Go, Dexter Family, Go!",S03E34
+3,35,Scare Tactics,S03E35
+3,36,A Mom Cartoon,S03E36
+3,37,My Dad vs. Your Dad,S03E37
 4,1,Beau Tie,S04E01
-4,2,Remember Me?,S04E02
+4,2,Remember Me,S04E02
 4,3,Overlabbing,S04E03
 4,4,Sis-Tem Error,S04E04
 4,5,Bad Cable Manners,S04E05
@@ -183,28 +196,28 @@ SeasonNumber,EpisodeNumber,EpisodeName,AbbvCombo
 4,11,Faux Chapeau,S04E11
 4,12,D2,S04E12
 4,13,Head Band,S04E13
-4,14,Tee-Party,S04E14
-4,15,Dexter's Wacky Races,S04E15
-4,16,The Lab Zone,S04E16
-4,17,School Girl Crushed,S04E17
-4,18,Chess Mom,S04E18
-4,19,Father Knows Least,S04E19
-4,20,Dexter the Barbarian,S04E20
-4,21,Tuber Time,S04E21
-4,22,Sore Eyes,S04E22
-4,23,Babe Sitter,S04E23
-4,24,Mountain Mandark,S04E24
-4,25,2Geniuses 2Gether 4Ever,S04E25
-4,26,Height Unseen,S04E26
-4,27,Bygone Errors,S04E27
-4,28,Folly Calls,S04E28
-4,29,Glove at First Sight,S04E29
-4,30,A Slob Comes Over,S04E30
-4,31,A Mom and Dad Cartoon,S04E31
-4,32,Smells Like Victory,S04E32
-4,33,"Oh, Brother",S04E33
-4,34,Another Dad Cartoon,S04E34
-4,35,Bar Exam,S04E35
-4,36,A Mandark Cartoon,S04E36
-4,37,"Jeepers, Creepers, Where is Peepers?",S04E37
-4,38,"Go, Dexter's Family!",S04E38
+4,14,Stuffed Animal House,S04E14
+4,15,Used Ink,S04E15
+4,16,School Girl Crushed,S04E16
+4,17,Chess Mom,S04E17
+4,18,Father Knows Least,S04E18
+4,19,Dexter the Barbarian,S04E19
+4,20,Tuber Time,S04E20
+4,21,Sore Eyes,S04E21
+4,22,Babe Sitter,S04E22
+4,23,Mountain Mandark,S04E23
+4,24,2Geniuses 2Gether 4Ever,S04E24
+4,25,Height Unseen,S04E25
+4,26,Bygone Errors,S04E26
+4,27,Folly Calls,S04E27
+4,28,Voice Over,S04E28
+4,29,Blonde Leading the Blonde,S04E29
+4,30,Comic Stripper,S04E30
+4,31,Tee Party,S04E31
+4,32,Dexter's Wacky Races,S04E32
+4,33,The Lab of Tomorrow,S04E33
+4,34,Garage Sale,S04E34
+4,35,Chicken Scratch,S04E35
+4,36,They Got Chops,S04E36
+4,37,Poetic Injustice,S04E37
+4,38,Comedy of Feathers,S04E38

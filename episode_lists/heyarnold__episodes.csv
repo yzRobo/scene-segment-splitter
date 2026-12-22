@@ -111,6 +111,7 @@ SeasonNumber,EpisodeNumber,EpisodeName,AbbvCombo
 3,35,Rich Kid,S03E35
 3,36,Girl Trouble,S03E36
 3,37,School Dance,S03E37
+3,38,School Play,S03E38
 4,1,Full Moon,S04E01
 4,2,Student Teacher,S04E02
 4,3,Big Gino,S04E03
@@ -152,32 +153,35 @@ SeasonNumber,EpisodeNumber,EpisodeName,AbbvCombo
 5,8,Principal Simmons,S05E08
 5,9,New Bully on the Block,S05E09
 5,10,Phoebe Breaks a Leg,S05E10
-5,11,Helga's Locket,S05E11
-5,12,Sid and Germs,S05E12
-5,13,Suspended,S05E13
-5,14,Ernie in Love,S05E14
-5,15,Summer Love,S05E15
-5,16,Stuck in a Tree,S05E16
-5,17,Rhonda Goes Broke,S05E17
-5,18,Beaned,S05E18
-5,19,Old Iron Man,S05E19
-5,20,Arnold Visits Arnie,S05E20
-5,21,Chocolate Boy,S05E21
-5,22,Harold vs. Patty,S05E22
-5,23,Rich Guy,S05E23
-5,24,Gerald's Game,S05E24
-5,25,Fishing Trip,S05E25
-5,26,Married,S05E26
-5,27,On the Lam,S05E27
-5,28,Family Man,S05E28
-5,29,The Racing Mule,S05E29
-5,30,Curly's Girl,S05E30
-5,31,The Journal,S05E31
-5,32,Timberly Loves Arnold,S05E32
-5,33,"Eugene, Eugene!",S05E33
-5,34,Ghost Bride,S05E34
-5,35,Gerald vs. Jamie O,S05E35
-5,36,A Day in the Life of a Classroom,S05E36
-5,37,Big Bob's Crisis,S05E37
-5,38,Phoebe's Little Problem,S05E38
-5,39,Grandpa's Packard,S05E39
+5,11,Parents Day,S05E11
+5,12,Helga's Locket,S05E12
+5,13,Sid and Germs,S05E13
+5,14,Suspended,S05E14
+5,15,Ernie in Love,S05E15
+5,16,Summer Love,S05E16
+5,17,Stuck in a Tree,S05E17
+5,18,Rhonda Goes Broke,S05E18
+5,19,Beaned,S05E19
+5,20,Old Iron Man,S05E20
+5,21,Arnold Visits Arnie,S05E21
+5,22,Chocolate Boy,S05E22
+5,23,Harold vs. Patty,S05E23
+5,24,Rich Guy,S05E24
+5,25,April Fool's Day,S05E25
+5,26,Gerald's Game,S05E26
+5,27,Fishing Trip,S05E27
+5,28,Married,S05E28
+5,29,On the Lam,S05E29
+5,30,Family Man,S05E30
+5,31,The Racing Mule,S05E31
+5,32,Curly's Girl,S05E32
+5,33,The Journal,S05E33
+5,34,The Journal,S05E34
+5,35,Timberly Loves Arnold,S05E35
+5,36,"Eugene, Eugene!",S05E36
+5,37,Ghost Bride,S05E37
+5,38,Gerald vs. Jamie O,S05E38
+5,39,A Day in the Life of a Classroom,S05E39
+5,40,Big Bob's Crisis,S05E40
+5,41,Phoebe's Little Problem,S05E41
+5,42,Grandpa's Packard,S05E42

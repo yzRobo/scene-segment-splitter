@@ -90,7 +90,7 @@ SeasonNumber,EpisodeNumber,EpisodeName,AbbvCombo
 3,9,Mermaid Man and Barnacle Boy IV,S03E09
 3,10,Doing Time,S03E10
 3,11,Snowball Effect,S03E11
-3,12,One Krab's Trash,S03E12
+3,12,One Krabs Trash,S03E12
 3,13,As Seen on TV,S03E13
 3,14,Can You Spare a Dime?,S03E14
 3,15,No Weenies Allowed,S03E15
@@ -188,7 +188,7 @@ SeasonNumber,EpisodeNumber,EpisodeName,AbbvCombo
 5,32,The Inmates of Summer,S05E32
 5,33,To Save a Squirrel,S05E33
 5,34,Pest of the West,S05E34
-5,35,"20, 000 Patties Under the Sea",S05E35
+5,35,"20,000 Patties Under the Sea",S05E35
 5,36,The Battle of Bikini Bottom,S05E36
 5,37,What Ever Happened to SpongeBob?,S05E37
 5,38,The Two Faces of Squidward,S05E38
@@ -241,31 +241,7 @@ SeasonNumber,EpisodeNumber,EpisodeName,AbbvCombo
 6,44,Truth or Square,S06E44
 6,45,Pineapple Fever,S06E45
 6,46,Chum Caverns,S06E46
-6,47,Tentacle-Vision,S06E47
-6,48,I ♥ Dancing,S06E48
-6,49,Growth Spout,S06E49
-6,50,Stuck in the Wringer,S06E50
-6,51,Someone's in the Kitchen with Sandy,S06E51
-6,52,The Inside Job,S06E52
-6,53,Greasy Buffoons,S06E53
-6,54,Model Sponge,S06E54
-6,55,Keep Bikini Bottom Beautiful,S06E55
-6,56,A Pal for Gary,S06E56
-6,57,"Yours, Mine and Mine",S06E57
-6,58,Kracked Krabs,S06E58
-6,59,The Curse of Bikini Bottom,S06E59
-6,60,Squidward in Clarinetland,S06E60
-6,61,SpongeBob's Last Stand,S06E61
-6,62,Back to the Past,S06E62
-6,63,The Bad Guy Club for Villains,S06E63
-6,64,A Day Without Tears,S06E64
-6,65,Summer Job,S06E65
-6,66,One Coarse Meal,S06E66
-6,67,Gary in Love,S06E67
-6,68,The Play's the Thing,S06E68
-6,69,Rodeo Daze,S06E69
-6,70,Gramma's Secret Recipe,S06E70
-6,71,The Cent of Money,S06E71
+6,47,The Clash of Triton,S06E47
 7,1,Tentacle-Vision,S07E01
 7,2,I ♥ Dancing,S07E02
 7,3,Growth Spout,S07E03
@@ -276,7 +252,7 @@ SeasonNumber,EpisodeNumber,EpisodeName,AbbvCombo
 7,8,Model Sponge,S07E08
 7,9,Keep Bikini Bottom Beautiful,S07E09
 7,10,A Pal for Gary,S07E10
-7,11,"Yours, Mine and Mine",S07E11
+7,11,"Yours, Mine, and Mine",S07E11
 7,12,Kracked Krabs,S07E12
 7,13,The Curse of Bikini Bottom,S07E13
 7,14,Squidward in Clarinetland,S07E14
@@ -358,7 +334,7 @@ SeasonNumber,EpisodeNumber,EpisodeName,AbbvCombo
 8,40,Treats!,S08E40
 8,41,For Here or to Go,S08E41
 8,42,It's a SpongeBob Christmas!,S08E42
-8,43,Super Spongy Square Shorts,S08E43
+8,43,Super Evil Aquatic Villain Team Up is Go!,S08E43
 8,44,Chum Fricassee,S08E44
 8,45,The Good Krabby Name,S08E45
 8,46,Move It or Lose It,S08E46
@@ -382,7 +358,7 @@ SeasonNumber,EpisodeNumber,EpisodeName,AbbvCombo
 9,17,Séance Shméance,S09E17
 9,18,Kenny the Cat,S09E18
 9,19,Yeti Krabs,S09E19
-9,20,SpongeBob You're Fired,S09E20
+9,20,"SpongeBob, You're Fired",S09E20
 9,21,Lost in Bikini Bottom,S09E21
 9,22,Tutor Sauce,S09E22
 9,23,Squid Plus One,S09E23
@@ -458,82 +434,85 @@ SeasonNumber,EpisodeNumber,EpisodeName,AbbvCombo
 11,22,Drive Happy,S11E22
 11,23,Old Man Patrick,S11E23
 11,24,Fun-Sized Friends,S11E24
-11,25,Grandmamma's Boy,S11E25
-11,26,Doodle Duds,S11E26
-11,27,Whale Watching,S11E27
-11,28,Krusty Kleaners,S11E28
-11,29,Patnocchio,S11E29
-11,30,ChefBob,S11E30
-11,31,Plankton Paranoia,S11E31
-11,32,Library Cards,S11E32
-11,33,Call the Cops,S11E33
-11,34,Surf N' Turf,S11E34
-11,35,Goons on the Moon,S11E35
-11,36,Appointment TV,S11E36
-11,37,Karen's Virus,S11E37
-11,38,The Grill is Gone,S11E38
-11,39,The Night Patty,S11E39
-11,40,Bubbletown,S11E40
-11,41,Girls' Night Out,S11E41
-11,42,Squirrel Jelly,S11E42
-11,43,The String,S11E43
-11,44,Ink Lemonade,S11E44
-11,45,Mustard O' Mine,S11E45
-11,46,Shopping List,S11E46
-11,47,The Nitwitting,S11E47
-11,48,The Krusty Slammer,S11E48
-11,49,Vantastic Voyage,S11E49
-11,50,The Whole Tooth,S11E50
+11,25,Grandmum's the Word,S11E25
+11,26,Doodle Dimension,S11E26
+11,27,Moving Bubble Bass,S11E27
+11,28,High Sea Diving,S11E28
+11,29,Bottle Burglars,S11E29
+11,30,My Leg!,S11E30
+11,31,Ink Lemonade,S11E31
+11,32,Mustard O' Mine,S11E32
+11,33,Shopping List,S11E33
+11,34,Whale Watching,S11E34
+11,35,Krusty Kleaners,S11E35
+11,36,Patnocchio,S11E36
+11,37,ChefBob,S11E37
+11,38,Plankton Paranoia,S11E38
+11,39,Library Cards,S11E39
+11,40,Call the Cops,S11E40
+11,41,Surf N' Turf,S11E41
+11,42,Goons on the Moon,S11E42
+11,43,Appointment TV,S11E43
+11,44,Karen's Virus,S11E44
+11,45,The Grill is Gone,S11E45
+11,46,The Night Patty,S11E46
+11,47,Bubbletown,S11E47
+11,48,Girls' Night Out,S11E48
+11,49,Squirrel Jelly,S11E49
+11,50,The String,S11E50
 12,1,FarmerBob,S12E01
 12,2,Gary & Spot,S12E02
 12,3,The Nitwitting,S12E03
-12,4,The Krusty Slammer,S12E04
-12,5,SpongeBob's Big Birthday Blowout,S12E05
-12,6,Sandy's Nutty Nieces,S12E06
-12,7,Insecurity Guards,S12E07
-12,8,Broken Alarm,S12E08
-12,9,Karen's Baby,S12E09
-12,10,Shell Games,S12E10
-12,11,Senior Discount,S12E11
-12,12,Mind the Gap,S12E12
-12,13,Dirty Bubble Returns,S12E13
-12,14,The Hankering,S12E14
-12,15,Biddy Sitting,S12E15
-12,16,Patrick's Tantrum,S12E16
-12,17,Plankton's Old Chum,S12E17
-12,18,Stormy Weather,S12E18
-12,19,Swamp Mates,S12E19
-12,20,One Trick Sponge,S12E20
-12,21,The Krusty Bucket,S12E21
-12,22,Squid's on a Bus,S12E22
-12,23,Sandy's Rocket Rush,S12E23
-12,24,The Goofy Newbie,S12E24
-12,25,The Ghost of Plankton,S12E25
-12,26,My Two Krabses,S12E26
-12,27,"Knock, Knock, Who's There?",S12E27
-12,28,Pat hearts Squid,S12E28
-12,29,Lighthouse Louie,S12E29
-12,30,Hiccup Plague,S12E30
-12,31,A Cabin in the Kelp,S12E31
-12,32,The Hankering,S12E32
-12,33,Plankton's Intern,S12E33
-12,34,Patrick's Pregnant,S12E34
-12,35,A Place for Pets,S12E35
-12,36,Lockdown for Love,S12E36
-12,37,Under the Small Top,S12E37
-12,38,Squidward's Sick Daze,S12E38
-12,39,Goofy Scoopers,S12E39
-12,40,Pat the Dog,S12E40
-12,41,Something Narwhal This Way Comes,S12E41
-12,42,C.H.U.M.S,S12E42
-12,43,SpongeBob's Bad Habit,S12E43
-12,44,Way of the Sponge,S12E44
-12,45,Krusty Koncessionaires,S12E45
-12,46,Dream Hoppers,S12E46
-12,47,A Place for Pets,S12E47
-12,48,Lockdown for Love,S12E48
-12,49,Under the Small Top,S12E49
-12,50,Squidward's Sick Daze,S12E50
+12,4,The Ballad of Filthy Muck,S12E04
+12,5,The Krusty Slammer,S12E05
+12,6,Pineapple RV,S12E06
+12,7,Gary's Got Legs,S12E07
+12,8,King Plankton,S12E08
+12,9,Plankton's Old Chum,S12E09
+12,10,Stormy Weather,S12E10
+12,11,Swamp Mates,S12E11
+12,12,One Trick Sponge,S12E12
+12,13,The Krusty Bucket,S12E13
+12,14,Squid's on a Bus,S12E14
+12,15,Sandy's Nutty Nieces,S12E15
+12,16,Insecurity Guards,S12E16
+12,17,Broken Alarm,S12E17
+12,18,Karen's Baby,S12E18
+12,19,Shell Games,S12E19
+12,20,Senior Discount,S12E20
+12,21,Mind the Gap,S12E21
+12,22,Dirty Bubble Returns,S12E22
+12,23,Jolly Lodgers,S12E23
+12,24,Biddy Sitting,S12E24
+12,25,SpongeBob's Big Birthday Blowout,S12E25
+12,26,SpongeBob in RandomLand,S12E26
+12,27,SpongeBob's Bad Habit,S12E27
+12,28,Handemonium,S12E28
+12,29,Breakin',S12E29
+12,30,Boss for a Day,S12E30
+12,31,The Goofy Newbie,S12E31
+12,32,The Ghost of Plankton,S12E32
+12,33,My Two Krabses,S12E33
+12,34,"Knock Knock, Who's There?",S12E34
+12,35,Pat Hearts Squid,S12E35
+12,36,Lighthouse Louie,S12E36
+12,37,Hiccup Plague,S12E37
+12,38,A Cabin in the Kelp,S12E38
+12,39,The Hankering,S12E39
+12,40,Who R Zoo?,S12E40
+12,41,Kwarantined Krab,S12E41
+12,42,Plankton's Intern,S12E42
+12,43,Patrick's Tantrum,S12E43
+12,44,Bubble Bass's Tab,S12E44
+12,45,Kooky Cooks,S12E45
+12,46,Escape from Beneath Glove World,S12E46
+12,47,Krusty Koncessionaires,S12E47
+12,48,Dream Hoppers,S12E48
+12,49,Patchy's Playlist,S12E49
+12,50,SpongeBob Appreciation Day: Patchy's Beach Bash!,S12E50
+12,51,The Stars of SpongeBob Fan Favorites Special,S12E51
+12,52,SpongeBob's Spookiest Scenes Countdown Special,S12E52
+12,53,The SpongeBob SportsPants Countdown Special,S12E53
 13,1,A Place for Pets,S13E01
 13,2,Lockdown for Love,S13E02
 13,3,Under the Small Top,S13E03
@@ -542,42 +521,147 @@ SeasonNumber,EpisodeNumber,EpisodeName,AbbvCombo
 13,6,Pat the Dog,S13E06
 13,7,Something Narwhal This Way Comes,S13E07
 13,8,C.H.U.M.S,S13E08
-13,9,SpongeBob's Bad Habit,S13E09
-13,10,Way of the Sponge,S13E10
-13,11,Krusty Koncessionaires,S13E11
-13,12,Dream Hoppers,S13E12
-13,13,Food-Pocalypse,S13E13
-13,14,The Salty Sponge,S13E14
-13,15,The Patrick Show!,S13E15
-13,16,Sandy's Vacation in Ruins,S13E16
-13,17,Plankton's Baby,S13E17
-13,18,Patrick's Tantrum,S13E18
-13,19,SpongeBob's Road to Christmas,S13E19
-13,20,Potato Puff,S13E20
-13,21,There Will Be Shrieking,S13E21
-13,22,The Big Bad Bubble Bass,S13E22
-13,23,SpongeBob's Big Blowout,S13E23
-13,24,The Goofy Newbie,S13E24
-13,25,The Ghost of Plankton,S13E25
-13,26,My Two Krabses,S13E26
+13,9,SpongeBob's Road to Christmas,S13E09
+13,10,Potato Puff,S13E10
+13,11,There Will Be Grease,S13E11
+13,12,The Big Bad Bubble Bass,S13E12
+13,13,Sea-Man Sponge Haters Club,S13E13
+13,14,Food PBFFT! Truck,S13E14
+13,15,Upturn Girls,S13E15
+13,16,Say Awww!,S13E16
+13,17,Patrick the Mailman,S13E17
+13,18,Captain Pipsqueak,S13E18
+13,19,Plane to Sea,S13E19
+13,20,Squidferatu,S13E20
+13,21,Slappy Daze,S13E21
+13,22,Welcome to Binary Bottom,S13E22
+13,23,You're Going to Pay... Phone,S13E23
+13,24,A Skin Wrinkle in Time,S13E24
+13,25,Abandon Twits,S13E25
+13,26,Wallhalla,S13E26
+13,27,The Salty Sponge,S13E27
+13,28,Karen for Spot,S13E28
+13,29,Arbor Day Disarray,S13E29
+13,30,Ain't That the Tooth,S13E30
+13,31,Ma and Pa's Big Hurrah,S13E31
+13,32,Yellow Pavement,S13E32
+13,33,The Flower Plot,S13E33
+13,34,SpongeBob on Parade,S13E34
+13,35,Delivery to Monster Island,S13E35
+13,36,Ride Patrick Ride,S13E36
+13,37,Hot Crossed Nuts,S13E37
+13,38,Sir Urchin and Snail Fail,S13E38
+13,39,Friendiversary,S13E39
+13,40,Mandatory Music,S13E40
+13,41,Dopey Dick,S13E41
+13,42,Plankton and the Beanstalk,S13E42
+13,43,My Friend Patty,S13E43
+13,44,FUN-Believable,S13E44
+13,45,Spatula of the Heavens,S13E45
+13,46,Gary's Playhouse,S13E46
+13,47,Swimming Fools,S13E47
+13,48,The Goobfather,S13E48
+13,49,SquidBird,S13E49
+13,50,Allergy Attack!,S13E50
+13,51,Big Top Flop,S13E51
+13,52,"Sandy, Help Us!",S13E52
+13,53,The Patrick Star Fan Favorites Special,S13E53
+13,54,Twas the Night Before Spongemas,S13E54
 14,1,Single-Celled Defense,S14E01
 14,2,Buff for Puff,S14E02
-14,3,We Heart Hoops,S14E03
+14,3,We ♥ Hoops,S14E03
 14,4,SpongeChovy,S14E04
 14,5,BassWard,S14E05
 14,6,Squidiot Box,S14E06
-14,7,Momageddon,S14E07
-14,8,Pet the Rock,S14E08
-14,9,Tango Tangle,S14E09
-14,10,Necro-Nom-Nom-Nom-I-Con,S14E10
-14,11,Blood is Thicker Than Grease,S14E11
-14,12,Don't Make Me Laugh,S14E12
+14,7,Blood is Thicker Than Grease,S14E07
+14,8,Don't Make Me Laugh,S14E08
+14,9,Momageddon,S14E09
+14,10,Pet the Rock,S14E10
+14,11,Tango Tangle,S14E11
+14,12,Necro-Nom-Nom-Nom-I-Con,S14E12
 14,13,PL-1413,S14E13
 14,14,In the Mood to Feud,S14E14
 14,15,Mooned!,S14E15
 14,16,Hysterical History,S14E16
-14,17,The Dirty Bubble Bass,S14E17
-14,18,Sheldon SquarePants,S14E18
-14,19,Sandy's Country Christmas,S14E19
-14,20,Kreepaway Kamp,S14E20
-14,21,Snow Yellow,S14E21
+14,17,Kreepaway Kamp,S14E17
+14,18,Snow Yellow,S14E18
+14,19,The Dirty Bubble Bass,S14E19
+14,20,Sheldon SquarePants,S14E20
+14,21,Sandy's Country Christmas,S14E21
+14,22,A Very Patchy Holiday Stream Special,S14E22
+14,23,SpongeBob's Super Bowl Party,S14E23
+15,1,Sammy Suckerfish,S15E01
+15,2,Big League Bob,S15E02
+15,3,UpWard,S15E03
+15,4,Unidentified Flailing Octopus,S15E04
+15,5,Bad Luck Bob,S15E05
+15,6,The Sandman Cometh,S15E06
+15,7,Biscuit Ballyhoo,S15E07
+15,8,Student Driver Survivor,S15E08
+15,9,Wiener Takes All,S15E09
+15,10,Stuck in an Elevator,S15E10
+15,11,Squidness Protection,S15E11
+15,12,Dome Alone,S15E12
+15,13,Wary Gary,S15E13
+15,14,Pinned,S15E14
+15,15,Jeffy T's Prankwell Emporium,S15E15
+15,16,A Taste of Plankton,S15E16
+15,17,Smartificial Intelligence,S15E17
+15,18,Firehouse Bob,S15E18
+15,19,Pablum Plankton,S15E19
+15,20,MuseBob ModelPants,S15E20
+15,21,Delivery of Doom,S15E21
+15,22,My Father the Boat,S15E22
+15,23,Who's Afraid of Mr. Snippers?,S15E23
+15,24,A Fish Called Sandy,S15E24
+15,25,Making Waves,S15E25
+15,26,Captain Quasar: The Next Iteration,S15E26
+15,27,Beneath the Bun: Krabby Patty Secrets Special,S15E27
+16,1,Bizarro Bottom,S16E01
+16,2,Squidward's Tough Break,S16E02
+16,3,Curse of the WereDoodle,S16E03
+16,4,Gorilla Suit Day,S16E04
+16,5,Exchange Student Driver,S16E05
+16,6,The Kreepy Krab,S16E06
+16,7,SpongeBob and Patrick's Timeline Twist-Up,S16E07
+16,8,Laundro-Madness,S16E08
+16,9,Hog Huntin',S16E09
+16,10,SpongeBob TrashPants,S16E10
+16,11,Krusty Kafeteria,S16E11
+16,12,The Haunted Bucket,S16E12
+16,13,Go Fetch!,S16E13
+16,14,Heart of Garbage,S16E14
+16,15,Near-Mint Plankton,S16E15
+16,16,Pardon My Wand,S16E16
+16,17,Stupor-stition,S16E17
+16,18,Pigskin Pearl,S16E18
+16,19,The Green Tentacle,S16E19
+16,20,Happy Krabby Birthday,S16E20
+16,21,Karate Pals,S16E21
+16,22,Karen's Klatch,S16E22
+17,1,The Nerds,S17E01
+17,2,The SquarePants Method,S17E02
+17,3,Kiss of the Nematode,S17E03
+17,4,Brainless Brawn,S17E04
+17,5,Home Away From Home,S17E05
+17,6,SpongeBob SpareParts,S17E06
+17,7,The Lady in the Lighthouse,S17E07
+17,8,Bitter Groans and Gardens,S17E08
+17,9,The Fry Cook and the Elves,S17E09
+17,10,It's About Mime,S17E10
+17,11,Plankton's Squeeze Play,S17E11
+17,12,How the West Was Dumb,S17E12
+17,13,My Tighty Whiteys,S17E13
+17,14,What Ever Happened to Baby Prunes?,S17E14
+17,15,Night School Knuckleheads,S17E15
+17,16,Painfully Employed,S17E16
+17,17,Duct Tape Dystopia,S17E17
+17,18,Farmer's Market Feud,S17E18
+17,19,Rock Bottom Games,S17E19
+17,20,Clicking with a Clique,S17E20
+17,21,Backyard Bickering,S17E21
+17,22,A Hair Grows on Patrick,S17E22
+17,23,Yoga Yahoos,S17E23
+17,24,Sounds Like Trouble,S17E24
+17,25,Upturn's Bunch,S17E25
+17,26,Free with Every Meal,S17E26

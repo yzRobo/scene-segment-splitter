@@ -2,6 +2,7 @@
 Run all tests with:  python -m unittest discover tests"""
 
 import csv
+import hashlib
 import os
 import sys
 import unittest
@@ -9,7 +10,7 @@ import unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from episode_formatter import EpisodeFormatter  # noqa: E402
-from process_videos import APP_DIR, CUT_EXACT, Segment, VideoProcessor, find_for_show  # noqa: E402
+from process_videos import APP_DIR, CUT_EXACT, SHIPPED_DEFAULT_LISTS, Segment, VideoProcessor, find_for_show  # noqa: E402
 
 
 class Engine(VideoProcessor):
@@ -98,6 +99,22 @@ class Lists(unittest.TestCase):
             with open(os.path.join(APP_DIR, p), encoding="utf-8-sig") as f:
                 texts.append(f.read())
         self.assertEqual(*texts)
+        # A released default list must be known, so it never names other shows.
+        digest = hashlib.sha1(texts[0].strip().encode("utf-8")).hexdigest()
+        self.assertIn(digest, SHIPPED_DEFAULT_LISTS)
+
+    def test_title_without_its_series_prefix(self):
+        e = engine()
+        e._use_list_for("Dexter's Laboratory")
+        for title in ("Rasslor", "Dial M for Monkey - Rasslor", "Dial M For Monkey Rasslor"):
+            self.assertEqual(e._find_matching_episode(title)["episode"], 5, title)
+
+    def test_two_part_episode_uses_the_number(self):
+        e = engine()
+        e._use_list_for("Cow and Chicken")
+        for number in (13, 14):
+            found = e._find_matching_episode("The Ugliest Weenie", 1, number)
+            self.assertEqual(found["episode"], number)
 
     def test_unknown_show_never_gets_another_shows_titles(self):
         e = engine()

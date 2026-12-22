@@ -2,7 +2,10 @@
     "input_folder": "input_videos",
     "output_folder": "output_videos",
     "episode_csv": "episode_lists/rugrats_episodes.csv",
+    "intro_mode": "auto",
     "intro_duration": 30,
+    "credits_mode": "auto",
+    "credits_duration": 0,
     "auto_target": true,
     "target_time": 660,
     "time_margin": 120,
@@ -12,5 +15,7 @@
     "transition_selection": "Smart",
     "split_point": "At Start of Fade",
     "detection_method": "Comprehensive (All Methods)",
-    "on_detection_failure": "copy"
+    "cut_mode": "Lossless (fast)",
+    "on_detection_failure": "copy",
+    "if_exists": "keep both"
 }

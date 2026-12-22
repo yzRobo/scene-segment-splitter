@@ -33,12 +33,14 @@ class EpisodeFormatter:
             (r'^(.+?)\s*\((\d{1,2})\.(\d{2})\)$', 'title_first'),
             # 1.01 Title  -> season.episode
             (r'^(\d{1,2})\.(\d{2})\s+(.+)$', 'dotted_se'),
+            # 14 2 "Title" ...  (Wikipedia: number overall, number in season)
+            (r'^\d{1,3}\s+(\d{1,3})[a-z]?\s+["\u201c](.+?)["\u201d]', 'wiki_quoted'),
             # 1. Title  (numbered; uses default season)
             (r'^(\d{1,3})\.\s*(.+)$', 'numbered'),
             # Episode 1: Title  (uses default season)
             (r'^Episode\s*(\d{1,3})\s*[:\-–—]?\s*(.+)$', 'episode_only'),
             # 1 "Title"  (Wikipedia; uses default season)
-            (r'^(\d{1,3})\s+["\'](.+?)["\']', 'wiki_quoted'),
+            (r'^(\d{1,3})[a-z]?\s+["\u201c](.+?)["\u201d]', 'wiki_quoted'),
             # 1 Title  (bare number then title; uses default season) - last resort
             (r'^(\d{1,3})\s+(.+)$', 'numbered_space'),
         ]

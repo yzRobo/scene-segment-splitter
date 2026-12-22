@@ -13,13 +13,20 @@ CLI options:
     --config FILE         Load a JSON config profile (configs/*.json)
     --input PATH          Input folder (default: input_videos)
     --output PATH         Output folder (default: output_videos)
-    --csv FILE            Episode list CSV (default: episode_list.csv)
-    --intro-duration N    Intro duration in seconds
+    --csv FILE            Episode list CSV (default: chosen from the show name)
+    --preview             Show where files would be cut, write nothing
+    --intro-duration N    Fixed intro length in seconds (0 = no intro; default: detect)
+    --credits-duration N  Fixed credits length in seconds (0 = none; default: detect)
+    --exact               Frame-accurate cuts (re-encodes; default: lossless)
+    --if-exists MODE      keep-both | skip | overwrite  (default: keep-both)
     --target-time N       Manual boundary time (implies --no-auto-target)
     --time-margin N       Search margin around the boundary (seconds)
     --no-auto-target      Disable runtime-derived boundary (use --target-time)
     --detection-method M  Detection method (see README)
     --on-failure MODE     copy | midpoint | skip  (default: copy)
+    --check-update        Report whether a newer release exists
+    --update              Install the latest release
+    --version             Print the version
 
 Examples:
     python scene_splitter.py
@@ -32,6 +39,8 @@ import sys
 import json
 import argparse
 
+from version import __version__
+
 
 def _load_config_file(path):
     if not path:
@@ -39,8 +48,12 @@ def _load_config_file(path):
     if not os.path.exists(path):
         print(f"ERROR: config file not found: {path}")
         sys.exit(2)
-    with open(path, "r", encoding="utf-8") as f:
-        return json.load(f)
+    try:
+        with open(path, "r", encoding="utf-8-sig") as f:
+            return json.load(f)
+    except ValueError as e:
+        print(f"ERROR: {path} is not valid JSON: {e}")
+        sys.exit(2)
 
 
 def _ensure_binaries_cli():
@@ -121,7 +134,7 @@ def _ensure_binaries_gui():
 
 def run_cli(args):
     from datetime import datetime
-    from process_videos import VideoProcessor, setup_logging
+    from process_videos import CUT_EXACT, VideoProcessor, setup_logging
 
     if not args.no_download:
         _ensure_binaries_cli()
@@ -140,6 +153,16 @@ def run_cli(args):
         config["episode_csv"] = args.csv
     if args.intro_duration is not None:
         config["intro_duration"] = args.intro_duration
+        config["intro_mode"] = "fixed" if args.intro_duration > 0 else "off"
+    if args.credits_duration is not None:
+        config["credits_duration"] = args.credits_duration
+        config["credits_mode"] = "fixed" if args.credits_duration > 0 else "off"
+    if args.exact:
+        config["cut_mode"] = CUT_EXACT
+    if args.if_exists is not None:
+        config["if_exists"] = args.if_exists.replace("-", " ")
+    if args.preview:
+        config["dry_run"] = True
     if args.target_time is not None:
         config["target_time"] = args.target_time
         config["auto_target"] = False
@@ -165,6 +188,28 @@ def run_cli(args):
         sys.exit(1)
     processor.process_videos()
     print(f"Done - {datetime.now():%Y-%m-%d %H:%M:%S}")
+    if processor.results["failed"]:
+        sys.exit(1)
+
+
+def run_update(install):
+    import updater
+    try:
+        release = updater.check_for_update()
+        if not release:
+            print(f"You have the latest version (v{updater.__version__}).")
+            return
+        print(f"Version {release.version} is available (you have {updater.__version__}).")
+        if not install:
+            print("Install it with: python scene_splitter.py --update")
+            return
+        result = updater.install_update(release)
+        print(f"Updated {len(result['updated'])} file(s).")
+        for name in result["kept"]:
+            print(f"  Kept your edited version of {name}")
+    except updater.UpdateError as e:
+        print(f"ERROR: {e}")
+        sys.exit(1)
 
 
 def run_gui(no_download=False):
@@ -178,7 +223,7 @@ def run_gui(no_download=False):
         sys.exit(1)
     if not no_download:
         _ensure_binaries_gui()
-    gui_main()
+    sys.exit(gui_main())
 
 
 def main():
@@ -189,7 +234,20 @@ def main():
     parser.add_argument("--input", type=str, help="Input folder path")
     parser.add_argument("--output", type=str, help="Output folder path")
     parser.add_argument("--csv", type=str, help="Episode list CSV file")
-    parser.add_argument("--intro-duration", type=int, dest="intro_duration", help="Intro duration (s)")
+    parser.add_argument("--intro-duration", type=float, dest="intro_duration",
+                        help="Fixed intro length (s), 0 for none; default: detect")
+    parser.add_argument("--credits-duration", type=float, dest="credits_duration",
+                        help="Fixed end credits length (s), 0 for none; default: detect")
+    parser.add_argument("--exact", action="store_true",
+                        help="Frame-accurate cuts (re-encodes, drops subtitles)")
+    parser.add_argument("--preview", action="store_true",
+                        help="Show where files would be cut without writing anything")
+    parser.add_argument("--if-exists", dest="if_exists", choices=["keep-both", "skip", "overwrite"],
+                        help="What to do when an output file already exists")
+    parser.add_argument("--check-update", action="store_true", dest="check_update",
+                        help="Report whether a newer release exists")
+    parser.add_argument("--update", action="store_true", help="Install the latest release")
+    parser.add_argument("--version", action="version", version=__version__)
     parser.add_argument("--target-time", type=int, dest="target_time", help="Manual boundary time (s)")
     parser.add_argument("--time-margin", type=int, dest="time_margin", help="Search margin (s)")
     parser.add_argument("--no-auto-target", action="store_true", dest="no_auto_target",
@@ -202,7 +260,9 @@ def main():
                         help="Do not auto-download missing ffmpeg/mkvmerge binaries")
     args = parser.parse_args()
 
-    if args.cli:
+    if args.check_update or args.update:
+        run_update(install=args.update)
+    elif args.cli:
         run_cli(args)
     else:
         run_gui(no_download=args.no_download)

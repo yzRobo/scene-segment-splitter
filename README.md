@@ -1,8 +1,9 @@
 # Scene Segment Splitter
 
 Split video files that contain **two (or more) episodes** into correctly named,
-per-episode files - without re-encoding - and re-insert the shared intro at the
-start of every episode after the first.
+per-episode files - without re-encoding. The shared intro is added to the start of
+every episode after the first, and the end credits to the end of every episode
+before the last, so each file plays like a full episode.
 
 Originally built for classic Nickelodeon / Cartoon Network cartoons (Hey Arnold!,
 Ed Edd n Eddy, Rugrats, etc.) where a single "half-hour" file holds two ~11-minute
@@ -18,6 +19,7 @@ segments joined by a fade to black.
 - [FFmpeg / mkvmerge binaries](#ffmpeg--mkvmerge-binaries)
 - [Usage (GUI)](#usage-gui)
 - [Usage (CLI)](#usage-cli)
+- [Updating](#updating)
 - [Episode lists](#episode-lists)
 - [Configuration reference](#configuration-reference)
 - [Troubleshooting](#troubleshooting)
@@ -32,34 +34,35 @@ segments joined by a fade to black.
 2. **Detect the boundary** - scan the whole file for black frames and pick the
  long fade nearest the expected midpoint. Inter-episode boundaries are *long*
  fades (typically 3-6 s); short act-break fades are ignored. The expected
- boundary is derived from the runtime: `(duration + intro) / 2` for a two-episode
- file (generalized to `intro + j*(duration-intro)/N` for N segments).
+ boundary is derived from the runtime without intro and credits:
+ `intro + j*(duration-intro-credits)/N` for N segments. The fade after the title
+ sequence and the fade before the end credits are found in the same pass.
 3. **Look up the real episode** by **title** in your episode-list CSV. Source
  files often carry the *wrong* episode number, so the title is authoritative - 
  the tool corrects the numbering and names each output from the list.
-4. **Split losslessly** with `mkvmerge` and prepend the intro to later segments.
+4. **Split losslessly** with `ffmpeg` and `mkvmerge`, and join intro, episode and
+ credits into each output.
 
-The result: `Show Name - S01E21 - Who, What, Where, Ed!.mkv` and
-`Show Name - S01E22 - Keeping Up with the Eds.mkv`.
+The result: `Show Name - S01E15 - Who, What, Where, Ed.mkv` and
+`Show Name - S01E16 - Keeping Up with the Eds.mkv`.
 
 ## What's new in this release
 
-- **Reliable across shows.** The old build effectively only worked on Hey Arnold.
- Fixed: episode-list CSVs with unquoted commas silently truncated titles; the
- black-frame duration cap discarded the real (long) inter-episode fade; the
- target time was a hard-coded per-show constant; the histogram and scene-change
- detectors were non-functional.
-- **Auto-detected boundary** from the runtime - no per-show tuning needed.
-- **Smart transition scoring** (favor the long fade near the midpoint), with
- Earliest/Latest still available and a relaxed-threshold fallback ladder.
-- **Never silently drops a file.** Unmatched or undetected files are copied
- through (configurable) instead of vanishing.
-- **Robust filename parsing** - `S01E01E02`, `S01E15-16`, `S01E15-E16`, and
- `+ & and / _` title separators (CSV-guided so `Arnold & Lila` stays one title).
-- **Modern GUI** (Windows 11-style theme, light/dark) that is fully thread-safe.
-- **One shared engine** for the GUI and CLI; the CLI now honors config files.
-- **Automatic binary setup** - missing `ffmpeg`/`ffprobe`/`mkvmerge` are
-  downloaded on first launch (Windows); lookup also checks the system `PATH`.
+- **End credits on every episode.** They used to exist only on the last episode of
+ each file, because that is where the source has them. They are detected
+ automatically, or you can set a length.
+- **Works out the show by itself.** The episode list is chosen from the show name,
+ and the intro length is detected. No more Hey Arnold! defaults, and a show
+ without a list keeps the titles from its filenames.
+- **Cleaner cuts.** Episodes no longer run a few seconds into the next title card.
+ *Exact* mode gives frame-accurate cuts when lossless is not close enough.
+- **Preview** shows the cuts and names before anything is written.
+- **In-app updates** from the latest GitHub release.
+- **More filenames and formats** - `Show.Name.S01E01E02`, `1x01-02`, `S01E01-03`,
+ names without titles, and `.ts .m2ts .mpg .mpeg .webm .wmv` files.
+- **Nothing gets lost** - all audio tracks are kept, subtitles too in lossless mode,
+ Stop works immediately, settings are remembered, and every run ends with a
+ summary and a log file.
 
 ## Requirements
 
@@ -102,40 +105,68 @@ also works.
 
 ## Usage (GUI)
 
-1. **Process tab** - set the input folder (your double-episode files), output
- folder, and the episode-list CSV.
-2. Optionally adjust the **Configuration tab** (or just leave *Auto-detect
- boundary* on).
-3. Click **Start Processing** and watch the log.
+1. **Process tab** - set the input folder (your multi-episode files) and the output
+ folder. Leave the episode list on *Auto*.
+2. Click **Preview** to see where files would be cut and how they would be named.
+3. Click **Start Processing**.
+
+If the intro or credits are not found, enter their length in the **Settings** tab.
+See [GUI_README.md](GUI_README.md) for every option.
 
 Name your source files `Show Name - SxxExx - Title A + Title B.ext`.
-Supported inputs: `.mkv .mp4 .avi .m4v .mov` (outputs are `.mkv`).
+Titles are optional, but must be in the order the episodes play.
+Supported inputs: `.mkv .mp4 .avi .m4v .mov .webm .ts .m2ts .mpg .mpeg .wmv`
+(outputs are `.mkv`).
 
 ## Usage (CLI)
 
 ```bash
+# detect everything, but only show the plan
+python scene_splitter.py --cli --preview
+
 # use a saved show profile
 python scene_splitter.py --cli --config configs/hey_arnold_config.json
 
 # or pass options directly
 python scene_splitter.py --cli --input "D:/in" --output "D:/out" --csv show.csv \
- --intro-duration 30
+ --intro-duration 30 --credits-duration 28
 
 python scene_splitter.py --cli --help # full option list
 ```
 
+## Updating
+
+The GUI checks for a new release at startup and offers **Update now**. From the
+command line: `python scene_splitter.py --check-update` and `--update`.
+
+An update keeps your videos, `settings.json`, the tools in `bin/`, and any episode
+lists or profiles you edited. Replaced files are saved in `backups/`. A git
+checkout is never touched; use `git pull` there.
+
+Version 1.0.0 has no updater, so moving on from it takes one manual download.
+
+**For maintainers:** set `__version__` in `version.py`, then publish a release tagged
+`v<that version>`. Attach a zip of the repository
+(`git archive --format=zip --prefix=Scene-Segment-Splitter/ -o release.zip v1.1.0`)
+or attach nothing, in which case GitHub's own source zip is used. Drafts and
+pre-releases are not offered to users.
+
 ## Episode lists
+
+By default each file uses the list in `episode_lists/` whose name matches its show
+(`heyarnold_episodes.csv` for *Hey Arnold!*).
+
 
 CSV format:
 
 ```csv
 SeasonNumber,EpisodeNumber,EpisodeName,AbbvCombo
-1,21,"Who, What, Where, Ed!",S01E21
-1,22,Keeping Up with the Eds,S01E22
+1,15,"Who, What, Where, Ed",S01E15
+1,16,Keeping Up with the Eds,S01E16
 ```
 
 Ready-made lists for many shows live in `episode_lists/`. Build your own from
-pasted text in the GUI's **Episode Manager** tab, or with
+pasted text in the GUI's **Episode Lists** tab, or with
 `python episode_formatter.py`. Titles containing commas are quoted automatically.
 
 ## Configuration reference
@@ -145,7 +176,12 @@ template. Key fields:
 
 | Field | Meaning |
 |-------|---------|
-| `intro_duration` | Seconds of shared intro re-inserted into later episodes |
+| `episode_csv` | `Auto` (match the show name) or a path |
+| `intro_mode`, `credits_mode` | `auto` \| `fixed` \| `off` |
+| `intro_duration` | Seconds of intro added to later episodes; in `auto`, the expected length (0 = unknown) |
+| `credits_duration` | Seconds of credits added to earlier episodes; same rules |
+| `cut_mode` | `Lossless (fast)` \| `Exact (re-encode)` |
+| `if_exists` | `keep both` \| `skip` \| `overwrite` |
 | `auto_target` | Derive the boundary from runtime (recommended) |
 | `target_time` | Manual boundary time; used only when `auto_target` is false |
 | `time_margin` | ± seconds to search around the expected boundary |
@@ -157,13 +193,23 @@ template. Key fields:
 ## Troubleshooting
 
 - **"mkvmerge/ffmpeg not found"** - put the binaries in `bin/` or on your `PATH`.
+- **Credits or intro missing** - the summary at the end of the log lists these files.
+ Set a length in Settings (or `--credits-duration` / `--intro-duration`).
 - **Split at the wrong point** - increase `time_margin`, or set `auto_target`
  off with a manual `target_time`; try `Select Earliest/Latest Transition`.
+- **"CHECK" lines in the log** - the episode list and the filename disagree, or two
+ files got the same number. Lists follow different numbering schemes (air date,
+ DVD, streaming); edit the list in `episode_lists/` to match your library.
 - **Episode not renamed** - make sure the title in the filename matches a title
  in your episode-list CSV (matching is fuzzy but not magic).
 - **`tkinter not found`** - Windows: reinstall Python with "tcl/tk"; Ubuntu:
  `sudo apt-get install python3-tk`.
 - Check the timestamped log in `logs/` for details.
+
+## Credits
+
+The Ed, Edd n Eddy episode numbering comes from [TVMaze](https://www.tvmaze.com)
+(CC BY-SA). Specials are listed as season 0.
 
 ## License
 

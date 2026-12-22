@@ -4,20 +4,25 @@ process_videos.py - Scene Segment Splitter core engine
 A single, reliable engine used by BOTH the CLI (scene_splitter.py --cli) and the
 GUI (video_processor_gui.py / gui.py). It:
 
-  * loads an episode list (tolerant of malformed / unquoted CSVs),
+  * picks the episode list that belongs to each file's show (or uses a given one),
   * parses show / season / episode(s) / titles out of the filename,
-  * detects inter-episode transitions (long fades to black, with fallbacks),
-  * splits the source into per-episode files without re-encoding (mkvmerge),
-  * re-inserts the shared intro at the start of every segment after the first.
+  * locates the shared intro, the inter-episode fades and the end credits,
+  * splits the source into per-episode files (lossless by default),
+  * adds the shared intro to every episode after the first, and the end credits
+    to every episode before the last, so each output looks like a full episode.
 
 Design notes
 ------------
 Inter-episode boundaries are LONG fades (typically 3-6s), while act/commercial
 breaks are short (~0.3-1.5s). The detector therefore scores candidates by black
-duration (longer = better) and proximity to the expected boundary, instead of
-filtering long fades out. The expected boundary for an N-segment file is derived
-from the runtime:  boundary_j = intro + j * (duration - intro) / N.
-For the common two-episode case this is  (duration + intro) / 2 .
+duration (longer = better) and proximity to the expected boundary. For an
+N-segment file with one intro and one set of credits the boundaries are expected
+at  intro + j * (duration - intro - credits) / N .
+
+Cutting: a stream copy can END on any frame but can only START on a keyframe.
+Every start is therefore placed deliberately on a keyframe inside the black
+fade when there is one, otherwise on the closest keyframe. "Exact" mode
+re-encodes instead and is frame accurate everywhere.
 """
 
 import os
@@ -31,15 +36,31 @@ import platform
 import tempfile
 import unicodedata
 import subprocess
-from io import StringIO
 from pathlib import Path
 from datetime import datetime
 from difflib import SequenceMatcher
-from typing import List, Tuple, Optional, Dict
+from typing import Callable, List, NamedTuple, Tuple, Optional, Dict
 
-# Directory this module lives in - used to resolve bundled binaries, the default
-# episode list and relative config paths regardless of the current directory.
+# Directory this module lives in - used to resolve bundled binaries, the
+# episode lists and relative config paths regardless of the current directory.
 APP_DIR = os.path.dirname(os.path.abspath(__file__))
+
+# Value of "episode_csv" that means "pick the list from the show name".
+AUTO_LIST = "Auto"
+
+CUT_LOSSLESS = "Lossless (fast)"
+CUT_EXACT = "Exact (re-encode)"
+
+Black = Tuple[float, float, float]  # start, end, duration
+
+
+class Segment(NamedTuple):
+    """One planned output: which episode it is and which source ranges to join."""
+    title: Optional[str]
+    number: int
+    info: Optional[dict]
+    parts: List[Tuple[str, float, float]]  # (kind, start, end)
+
 
 # Release-metadata / quality tags that may appear in a filename but never in a
 # real episode title. Stripped (case-insensitively) before matching. Only clear
@@ -56,32 +77,78 @@ _TAG_PATTERN = re.compile(
 # A trailing release-group tag in brackets, e.g. "[GROUP]" or "{grp}". Kept
 # strict (bracketed only) so legitimate hyphenated titles such as
 # "The Ed-touchables" or "Mission Ed-Possible" are never truncated.
+_SOURCE_PATTERN = re.compile(r'\s+(DVD|TVRip|VHSRip)\s*$', re.IGNORECASE)
 _GROUP_PATTERN = re.compile(r'\s*[\[\{][^\]\}]{1,40}[\]\}]\s*$')
 
 # Candidate separators between two (or more) episode titles in a filename.
 # Order matters: multi-character separators are tried before single characters.
 _SEGMENT_SEPARATORS = [' + ', '+', ' & ', ' and ', ' / ', ' _ ', '_']
 
+# "Show - S01E15-16 - Titles", "Show.S01E01E02.Titles", "Show 1x01 Title", ...
+_FILENAME_PATTERN = re.compile(
+    r'^(?P<show>.*?)(?<![A-Za-z0-9])'
+    r'(?:S(?P<s1>\d{1,2})\s*E(?P<e1>\d{1,3})|(?P<s2>\d{1,2})x(?P<e2>\d{2,3}))(?!\d)'
+    r'(?P<extra>(?:\s*[-+&]?\s*(?:S\d{1,2})?\s*E\d{1,3}(?!\w)'
+    r'|\s*[-+&]?\s*(?:S\d{1,2})?E\d{1,3}(?=E\d)'
+    r'|-\d{1,3}(?!\w)'
+    r'|\s+-\s+\d{1,3}(?=\s+-\s))*)'
+    r'(?:[\s\-:]+(?P<rest>.*))?$',
+    re.IGNORECASE)
 
-def setup_logging(log_dir: str = "logs") -> str:
-    """Configure logging to a timestamped file (under log_dir) and stdout."""
-    os.makedirs(log_dir, exist_ok=True)
-    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-    log_filename = os.path.join(log_dir, f"video_processing_{timestamp}.log")
-    logging.basicConfig(
-        level=logging.INFO,
-        format='%(message)s',
-        handlers=[
-            logging.FileHandler(log_filename, encoding='utf-8'),
-            logging.StreamHandler(sys.stdout),
-        ],
-    )
+
+def show_key(name: str) -> str:
+    """Reduce a show name to a comparable key ("The Ed, Edd n Eddy" etc.)."""
+    name = unicodedata.normalize('NFKD', name)
+    name = ''.join(c for c in name if not unicodedata.combining(c)).lower()
+    name = re.sub(r'\((19|20)\d\d\)', ' ', name).replace('&', ' and ')
+    name = re.sub(r'^\s*the\b', ' ', name)
+    key = re.sub(r'[^a-z0-9]', '', name)
+    # File stems have no spaces ("thepowerpuffgirls"), so drop the article there too.
+    return key[3:] if key.startswith('the') and len(key) > 6 else key
+
+
+def find_for_show(show: str, folder: str, suffix: str, ext: str) -> Optional[str]:
+    """Find `<show><suffix><ext>` in folder by (slightly fuzzy) show name."""
+    key = show_key(show)
+    if not key or not os.path.isdir(folder):
+        return None
+    best, best_ratio = None, 0.0
+    for name in sorted(os.listdir(folder)):
+        stem, e = os.path.splitext(name)
+        if e.lower() != ext:
+            continue
+        stem = re.sub(re.escape(suffix) + r'$', '', stem.lower())
+        ratio = SequenceMatcher(None, key, show_key(stem)).ratio()
+        if ratio > best_ratio:
+            best, best_ratio = os.path.join(folder, name), ratio
+    return best if best_ratio >= 0.88 else None
+
+
+def setup_logging(log_dir: Optional[str] = None, extra_handler=None) -> Optional[str]:
+    """Log to a timestamped file under log_dir (default: logs/ next to the app)
+    and to extra_handler if given, else stdout. Returns the log path."""
+    log_dir = log_dir or os.path.join(APP_DIR, "logs")
+    handlers = [extra_handler or logging.StreamHandler(sys.stdout)]
+    log_filename = None
+    try:
+        os.makedirs(log_dir, exist_ok=True)
+        log_filename = os.path.join(
+            log_dir, f"video_processing_{datetime.now():%Y%m%d_%H%M%S}.log")
+        handlers.insert(0, logging.FileHandler(log_filename, encoding='utf-8'))
+    except OSError:
+        log_filename = None  # read-only install: carry on without a file
+    logging.basicConfig(level=logging.INFO, format='%(message)s',
+                        handlers=handlers, force=True)
     return log_filename
 
 
 class VideoProcessor:
-    SUPPORTED_FORMATS = ('.mkv', '.mp4', '.avi', '.m4v', '.mov')
-    INTRO_DURATION = 47  # seconds; overridden per-show via config
+    SUPPORTED_FORMATS = ('.mkv', '.mp4', '.avi', '.m4v', '.mov', '.webm',
+                         '.ts', '.m2ts', '.mpg', '.mpeg', '.wmv')
+
+    # Limits for automatic intro/credits detection (seconds).
+    INTRO_RANGE = (12.0, 75.0)
+    CREDITS_RANGE = (15.0, 75.0)
 
     def __init__(self, input_folder: str, output_folder: str,
                  config: Optional[dict] = None, progress_callback=None):
@@ -90,54 +157,87 @@ class VideoProcessor:
         self.progress_callback = progress_callback
         self.cancel_requested = False
         self.temp_folder: Optional[str] = None
+        self._proc: Optional[subprocess.Popen] = None
+        self._file_index, self._file_total = 0, 1
+        self._list_cache: Dict[str, tuple] = {}
+        self._credits_seen: Dict[str, List[float]] = {}
+        self.results: Dict[str, List[str]] = {}
+        self._reset_results()
 
         # Resolve binaries once (bundled bin/ first, then system PATH).
         self.ffmpeg_path = self._get_binary_path('ffmpeg')
         self.ffprobe_path = self._get_binary_path('ffprobe')
         self.mkvmerge_path = self._get_binary_path('mkvmerge')
 
-        os.makedirs(output_folder, exist_ok=True)
-
         # Config-driven parameters (with sensible defaults).
         self.episode_map: Dict[str, List[dict]] = {}
         self._episode_by_number: Dict[Tuple[int, int], dict] = {}
         self.apply_config(config or {})
+        if not self.dry_run:
+            os.makedirs(output_folder, exist_ok=True)
 
-        # If the config did not supply a valid episode list, fall back to the
-        # bundled default so the tool still runs out of the box.
-        if not self.episode_map:
-            default_csv = os.path.join(APP_DIR, "episode_list.csv")
-            if os.path.exists(default_csv):
-                self._set_episode_list(default_csv)
+    def _reset_results(self) -> None:
+        self.results = {k: [] for k in
+                        ('written', 'existing', 'unsplit', 'skipped', 'failed',
+                         'no_credits', 'no_intro', 'check_names')}
+        self._codes_used: Dict[Tuple[str, int, int], str] = {}
 
     # ------------------------------------------------------------------ config
     def apply_config(self, config: dict) -> None:
-        self.INTRO_DURATION = int(config.get('intro_duration', self.INTRO_DURATION))
+        # Intro: "auto" finds the fade after the title sequence (intro_duration,
+        # if given, is the expected length), "fixed" uses intro_duration as is,
+        # "off" adds none. A config that only has intro_duration (written before
+        # modes existed) keeps meaning "fixed".
+        self.intro_mode = str(config.get(
+            'intro_mode', 'fixed' if 'intro_duration' in config else 'auto')).lower()
+        self.intro_duration = max(0.0, float(config.get('intro_duration') or 0))
+        # Credits: same modes. In "auto", a non-zero credits_duration is the
+        # expected length, used to choose between fades and as the fallback.
+        self.credits_mode = str(config.get('credits_mode', 'auto')).lower()
+        self.credits_duration = max(0.0, float(config.get('credits_duration') or 0))
         # auto_target: derive the expected boundary from runtime. Defaults to
         # True unless a legacy config pins an explicit target_time.
         self.auto_target = bool(config.get('auto_target', 'target_time' not in config))
         self.target_time = float(config.get('target_time', 710))
         self.time_margin = float(config.get('time_margin', 120))
-        self.black_duration = str(config.get('black_duration', "0.2"))
-        self.pixel_threshold = str(config.get('pixel_threshold', "0.15"))
-        self.picture_threshold = str(config.get('picture_threshold', "0.95"))
+        self.black_duration = self._number(config, 'black_duration', "0.2")
+        self.pixel_threshold = self._number(config, 'pixel_threshold', "0.15")
+        self.picture_threshold = self._number(config, 'picture_threshold', "0.95")
         # "Smart" (duration/proximity scoring) is the robust default; the two
         # positional modes are kept for backward compatibility with old configs.
         self.transition_selection = config.get('transition_selection', "Smart")
         self.split_point = config.get('split_point', "At Start of Fade")
         self.detection_method = config.get('detection_method', "Comprehensive (All Methods)")
+        self.cut_mode = config.get('cut_mode', CUT_LOSSLESS)
         # What to do when no boundary can be found: copy the source through
         # unsplit (safe default), split at the derived midpoint, or skip.
         self.on_detection_failure = config.get('on_detection_failure', "copy")
+        # Output already there: "keep both" (adds " (2)"), "skip", "overwrite".
+        self.if_exists = config.get('if_exists', "keep both")
+        # Analyze and report the plan, but write nothing.
+        self.dry_run = bool(config.get('dry_run', False))
 
-        episode_csv = config.get('episode_csv')
-        if episode_csv:
+        self.explicit_list = False
+        episode_csv = str(config.get('episode_csv') or AUTO_LIST).strip()
+        if episode_csv.lower() != AUTO_LIST.lower():
             resolved = self._resolve_path(episode_csv)
             if os.path.exists(resolved):
                 self._set_episode_list(resolved)
+                self.explicit_list = True
             else:
-                logging.warning(f"Configured episode_csv not found: {episode_csv} "
-                                f"(resolved: {resolved}); keeping current episode list.")
+                logging.warning(f"Episode list not found: {episode_csv}. "
+                                f"Choosing one from the show name instead.")
+
+    @staticmethod
+    def _number(config: dict, key: str, default: str) -> str:
+        """A numeric setting as text; a typo must not end up inside a filter."""
+        value = str(config.get(key) or default).strip().replace(',', '.')
+        try:
+            float(value)
+            return value
+        except ValueError:
+            logging.warning(f"Ignoring invalid {key} '{value}'; using {default}.")
+            return default
 
     def _resolve_path(self, path: str) -> str:
         """Resolve a possibly-relative path against CWD then the app directory."""
@@ -157,12 +257,71 @@ class VideoProcessor:
         if self.progress_callback and percentage is not None:
             self.progress_callback(None, percentage)
 
+    def _file_progress(self, fraction: float) -> None:
+        """Overall percentage when `fraction` of the current file is done."""
+        fraction = max(0.0, min(1.0, fraction))
+        self._progress("", (self._file_index + fraction) / self._file_total * 100)
+
     def set_progress_callback(self, callback) -> None:
         self.progress_callback = callback
 
     def cancel_processing(self) -> None:
+        """Stop now: also ends the ffmpeg/mkvmerge process that is running."""
         self.cancel_requested = True
+        proc = self._proc
+        if proc and proc.poll() is None:
+            try:
+                proc.kill()
+            except OSError:
+                pass
         self._progress("Cancellation requested...")
+
+    # -------------------------------------------------------------- processes
+    def _run(self, cmd: List[str], on_line: Optional[Callable[[str], None]] = None,
+             merge_stderr: bool = True) -> Tuple[int, str]:
+        """Run a tool, returning (exit code, output). Output is always decoded
+        as UTF-8 (the Windows default codepage breaks on many filenames)."""
+        if self.cancel_requested:
+            return -1, ""
+        flags = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
+        lines: List[str] = []
+        with subprocess.Popen(
+                cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT if merge_stderr else subprocess.DEVNULL,
+                encoding='utf-8', errors='replace', creationflags=flags) as proc:
+            self._proc = proc
+            if self.cancel_requested:  # requested between the check and the start
+                proc.kill()
+            for line in proc.stdout:
+                if on_line:
+                    on_line(line)
+                lines.append(line)
+                if on_line and len(lines) > 400:
+                    del lines[:200]  # a filter log can be huge; keep the tail
+        self._proc = None
+        return proc.returncode, ''.join(lines)
+
+    def _run_ffmpeg_filter(self, video_path: str, vf: str, duration: float,
+                           on_line: Callable[[str], None]) -> bool:
+        """Decode the video through `vf`, feeding log lines to on_line."""
+        def handle(line: str) -> None:
+            if line.startswith('out_time_us='):
+                value = line.split('=', 1)[1].strip()
+                if value.isdigit() and duration:
+                    self._file_progress(0.7 * int(value) / 1e6 / duration)
+                return
+            on_line(line)
+        code, out = self._run(
+            [self.ffmpeg_path, "-hide_banner", "-nostats", "-progress", "pipe:2",
+             "-i", self._abs(video_path), "-map", "0:v:0", "-vf", vf,
+             "-an", "-sn", "-f", "null", "-"], on_line=handle)
+        if code != 0 and not self.cancel_requested:
+            logging.error(f"Video analysis failed: {out[-600:].strip()}")
+        return code == 0
+
+    @staticmethod
+    def _abs(path: str) -> str:
+        return str(Path(path).resolve())
 
     # -------------------------------------------------------------- binaries
     def _get_binary_path(self, binary_name: str) -> str:
@@ -182,7 +341,9 @@ class VideoProcessor:
 
     # --------------------------------------------------------- episode list
     def _set_episode_list(self, path: str) -> None:
-        self.episode_map, self._episode_by_number = self._load_episode_list(path)
+        if path not in self._list_cache:
+            self._list_cache[path] = self._load_episode_list(path)
+        self.episode_map, self._episode_by_number = self._list_cache[path]
 
     def _load_episode_list(self, episode_list_path: str) -> Tuple[Dict[str, List[dict]], Dict[Tuple[int, int], dict]]:
         """Load an episode list into (title_map, number_map).
@@ -282,36 +443,90 @@ class VideoProcessor:
         """Remove release/quality metadata and a trailing group tag."""
         text = _TAG_PATTERN.sub(' ', text)
         text = _GROUP_PATTERN.sub('', text)
+        text = _SOURCE_PATTERN.sub('', text)
         return re.sub(r'\s+', ' ', text).strip()
 
     def _sanitize_filename(self, filename: str) -> str:
         filename = filename.replace('?', '')
         return re.sub(r'[<>:"/\\|*]', '_', filename)
 
+    # --------------------------------------------- per-show lists and profiles
+    def _use_list_for(self, show: str) -> None:
+        """In Auto mode, switch to the episode list that belongs to `show`."""
+        if self.explicit_list:
+            return
+        path = find_for_show(show, os.path.join(APP_DIR, 'episode_lists'), '_episodes', '.csv')
+        if not path:
+            path = self._custom_default_list()
+        if path:
+            self._set_episode_list(path)
+        else:
+            self.episode_map, self._episode_by_number = {}, {}
+            self._progress(f"NOTE: No episode list for '{show}'; titles and numbers will "
+                           f"come from the filename. (Add one in the Episode Manager.)")
+
+    def _custom_default_list(self) -> Optional[str]:
+        """episode_list.csv, but only if the user replaced it with their own.
+        The bundled copy is the Hey Arnold list and must not name other shows."""
+        path = os.path.join(APP_DIR, 'episode_list.csv')
+        bundled = os.path.join(APP_DIR, 'episode_lists', 'heyarnold__episodes.csv')
+        try:
+            with open(path, 'rb') as f:
+                mine = f.read().replace(b'\r\n', b'\n').strip()
+            if not mine:
+                return None
+            if os.path.exists(bundled):
+                with open(bundled, 'rb') as f:
+                    if f.read().replace(b'\r\n', b'\n').strip() == mine:
+                        return None
+            return path
+        except OSError:
+            return None
+
+    def _show_hints(self, show: str) -> dict:
+        """Known intro/credits lengths from configs/<show>_config.json."""
+        path = find_for_show(show, os.path.join(APP_DIR, 'configs'), '_config', '.json')
+        if not path:
+            return {}
+        try:
+            with open(path, 'r', encoding='utf-8-sig') as f:
+                cfg = json.load(f)
+            return {k: float(cfg.get(k) or 0) for k in ('intro_duration', 'credits_duration')}
+        except (OSError, ValueError, TypeError, AttributeError):
+            return {}
+
     # ----------------------------------------------------- filename parsing
     def _get_episode_info(self, filename: str) -> Tuple[Optional[str], Optional[int], Optional[List[int]], Optional[str]]:
-        """Parse 'Show - SxxE.. - Title[+Title...]' from a filename.
+        """Parse show / season / episodes / titles from a filename.
 
-        Accepts multi-episode encodings: S01E15-16, S01E15-E16, S01E01E02.
+        Accepts S01E15-16, S01E15-E16, S01E01E02, S01E01-S01E02 and 1x01, with
+        " - ", spaces, dots or underscores around them; titles are optional.
         Returns (show_name, season, [episode_numbers], remainder).
         """
         stem = os.path.splitext(filename)[0]
-        # show - S<season>E<ep>[range/extra eps] - <remainder>
-        pattern = (r'^(?P<show>.+?)\s*-\s*'
-                   r'S(?P<season>\d{1,2})'
-                   r'E(?P<ep>\d{1,3})'
-                   r'(?P<extra>(?:\s*-\s*E?\d{1,3}|E\d{1,3})*)'
-                   r'\s*-\s*(?P<rest>.+)$')
-        match = re.match(pattern, stem, re.IGNORECASE)
-        if not match:
+        dotted = ' ' not in stem
+        if dotted:  # scene style: Show.Name.S01E01E02.Title.1080p.WEB-GRP
+            stem = re.sub(r'[._]+', ' ', stem)
+        match = _FILENAME_PATTERN.match(stem.strip())
+        if not match or not match.group('show').strip(' -_.'):
             return None, None, None, None
-        show = match.group('show').strip()
-        season = int(match.group('season'))
-        episodes = [int(match.group('ep'))]
-        for extra in re.findall(r'\d{1,3}', match.group('extra') or ''):
-            episodes.append(int(extra))
-        remainder = match.group('rest').strip()
-        return show, season, episodes, remainder
+        show = match.group('show').strip(' -_')
+        season = int(match.group('s1') or match.group('s2'))
+        first = int(match.group('e1') or match.group('e2'))
+        extra = re.sub(r'S\d{1,2}(?=\s*E)', '', match.group('extra') or '', flags=re.IGNORECASE)
+        rest = (match.group('rest') or '').strip(' -')
+        if dotted:
+            tag = _TAG_PATTERN.search(rest)
+            rest = rest[:tag.start()].strip(' -') if tag else rest
+
+        episodes = [first]
+        for dash, num in re.findall(r'(-?)\s*E?(\d{1,3})', extra, re.IGNORECASE):
+            n = int(num)
+            if n <= episodes[-1] or n - episodes[-1] > 9:
+                continue  # not a range or list (e.g. a number from the title)
+            # "E01-03" is a range: include the episodes in between.
+            episodes.extend(range(episodes[-1] + 1, n + 1) if dash else [n])
+        return show, season, episodes, rest
 
     def _split_segments(self, remainder: str, season: Optional[int]) -> List[str]:
         """Split the title remainder into per-episode titles.
@@ -324,15 +539,16 @@ class VideoProcessor:
         remainder = self._strip_tags(remainder)
 
         best: Optional[List[str]] = None
-        for sep in _SEGMENT_SEPARATORS:
-            if sep not in remainder:
-                continue
-            parts = [p.strip() for p in remainder.split(sep) if p.strip()]
-            if len(parts) < 2:
-                continue
-            if self.episode_map and all(self._find_matching_episode(p, season) for p in parts):
-                if best is None or len(parts) > len(best):
-                    best = parts
+        if self.episode_map and not self.episode_map.get(self._normalize_title(remainder)):
+            for sep in _SEGMENT_SEPARATORS:
+                if sep not in remainder:
+                    continue
+                parts = [p.strip() for p in remainder.split(sep) if p.strip()]
+                if len(parts) < 2:
+                    continue
+                if all(self._find_matching_episode(p, season) for p in parts):
+                    if best is None or len(parts) > len(best):
+                        best = parts
         if best:
             return best
 
@@ -405,112 +621,65 @@ class VideoProcessor:
         k = best_key(list(self.episode_map.keys()))
         return self._pick_from(self.episode_map[k], season, number) if k else None
 
-    def _lookup_episode(self, season: int, number: int,
+    def _lookup_episode(self, season: int, number: Optional[int],
                         title: Optional[str]) -> Optional[dict]:
         """Resolve a segment to its authoritative episode entry.
 
         The TITLE is authoritative here: this tool exists to *correct* episode
-        numbering, and source filenames routinely carry the wrong number (e.g. a
-        file named 'S01E17-18 - Fool On the Ed + A Boy and His Ed' whose titles
-        are actually S01E15/E16 in the list). So match by title first (using the
-        filename number only to disambiguate duplicate titles), and fall back to
-        the filename's (season, number) when no title matches.
+        numbering to match the list, and source filenames routinely carry other
+        numbers (lists follow air date, DVD or streaming order). The number is only used when the
+        filename gives no title: a title the list does not know means the number
+        would probably name the wrong episode.
         """
         if title:
-            info = self._find_matching_episode(title, season, number)
-            if info:
-                return info
+            return self._find_matching_episode(title, season, number)
         return self._episode_by_number.get((season, number))
 
     # ------------------------------------------------------------ time utils
-    def _time_to_seconds(self, time_str: str) -> float:
-        h, m, s = time_str.split(':')
-        return float(h) * 3600 + float(m) * 60 + float(s)
-
     def _seconds_to_time(self, seconds: float) -> str:
-        seconds = max(0.0, float(seconds))
-        h = int(seconds // 3600)
-        m = int((seconds % 3600) // 60)
-        s = seconds % 60
-        return f"{h:02d}:{m:02d}:{s:06.3f}"
+        ms = int(round(max(0.0, float(seconds)) * 1000))
+        h, ms = divmod(ms, 3600000)
+        m, ms = divmod(ms, 60000)
+        return f"{h:02d}:{m:02d}:{ms // 1000:02d}.{ms % 1000:03d}"
 
     def get_video_duration(self, video_path: str) -> Optional[float]:
+        _, out = self._run([self.ffprobe_path, "-v", "quiet", "-print_format", "json",
+                            "-show_format", self._abs(video_path)], merge_stderr=False)
         try:
-            cmd = [self.ffprobe_path, "-v", "quiet", "-print_format", "json",
-                   "-show_format", str(Path(video_path).resolve())]
-            result = subprocess.run(cmd, capture_output=True, text=True)
-            if result.returncode != 0:
-                logging.error(f"ffprobe error: {result.stderr}")
-                return None
-            return float(json.loads(result.stdout)['format']['duration'])
-        except Exception as e:
-            logging.error(f"Error getting video duration: {e}")
+            return float(json.loads(out)['format']['duration'])
+        except (ValueError, KeyError, TypeError):
             return None
 
     # --------------------------------------------------------- detection
-    def _run_blackdetect(self, video_path: str,
-                         d: str, pix: str, pic: str) -> List[Tuple[float, float, float]]:
+    def _run_blackdetect(self, video_path: str, duration: float,
+                         d: str, pix: str, pic: str) -> List[Black]:
         """Return all (start, end, duration) black intervals in the whole file."""
-        cmd = [self.ffmpeg_path, "-i", str(Path(video_path).resolve()),
-               "-vf", f"blackdetect=d={d}:pix_th={pix}:pic_th={pic}",
-               "-an", "-f", "null", "-"]
-        blacks: List[Tuple[float, float, float]] = []
-        try:
-            result = subprocess.run(cmd, capture_output=True, text=True)
-        except Exception as e:
-            self._progress(f"blackdetect failed: {e}")
-            return blacks
-        for line in result.stderr.split('\n'):
-            if "black_start:" in line:
-                try:
-                    start = float(line.split("black_start:")[1].split()[0])
-                    end = float(line.split("black_end:")[1].split()[0])
-                    dur = float(line.split("black_duration:")[1].split()[0])
-                    blacks.append((start, end, dur))
-                except (IndexError, ValueError):
-                    continue
+        blacks: List[Black] = []
+
+        def on_line(line: str) -> None:
+            m = re.search(r'black_start:([\d.]+)\s+black_end:([\d.]+)', line)
+            if m:
+                start, end = float(m.group(1)), float(m.group(2))
+                blacks.append((start, end, end - start))
+        self._run_ffmpeg_filter(
+            video_path, f"blackdetect=d={d}:pix_th={pix}:pic_th={pic}", duration, on_line)
         return blacks
 
-    def _detect_black_intervals(self, video_path: str,
-                                targets: Optional[List[float]] = None) -> List[Tuple[float, float, float]]:
-        """Blackdetect with a threshold ladder. Relaxes settings until a black
-        interval lands within time_margin of a target (not merely until *some*
-        black is found - unrelated act breaks must not stop the ladder)."""
-        ladder = [
-            (self.black_duration, self.pixel_threshold, self.picture_threshold),
-            ("0.1", "0.20", "0.92"),
-            ("0.05", "0.30", "0.85"),
-        ]
-        best: List[Tuple[float, float, float]] = []
-        seen = set()
-        for i, (d, pix, pic) in enumerate(ladder):
-            if (d, pix, pic) in seen:
-                continue
-            seen.add((d, pix, pic))
-            blacks = self._run_blackdetect(video_path, d, pix, pic)
-            if not blacks:
-                continue
-            best = blacks
-            in_window = targets is None or any(
-                any(abs(b[0] - t) <= self.time_margin for b in blacks) for t in targets)
-            if in_window:
-                if i > 0:
-                    self._progress(f"  (used relaxed thresholds d={d} pix={pix} pic={pic})")
-                return blacks
-        return best
-
-    def _expected_boundaries(self, duration: float, num_segments: int) -> List[float]:
-        """Expected boundary time(s). For an N-segment file the shared intro is
-        only at the very start, so body length = (duration - intro)/N and the
-        j-th boundary is intro + j*body_len."""
+    def _expected_boundaries(self, duration: float, num_segments: int,
+                             intro: float = 0.0, credits: float = 0.0) -> List[float]:
+        """Expected boundary time(s): the runtime without intro and credits,
+        divided evenly between the segments."""
         if self.auto_target or num_segments != 2:
-            body = max(1.0, (duration - self.INTRO_DURATION) / num_segments)
-            return [self.INTRO_DURATION + j * body for j in range(1, num_segments)]
-        # Legacy explicit target (two-segment only).
+            body = max(1.0, (duration - intro - credits) / num_segments)
+            return [intro + j * body for j in range(1, num_segments)]
+        # Explicit target (two-segment only).
         return [self.target_time]
 
-    def _pick_candidate(self, blacks: List[Tuple[float, float, float]],
-                        target: float, allow_hard_cut: bool = False) -> Optional[Tuple[float, float, float]]:
+    def _in_reach(self, blacks: List[Black], targets: List[float]) -> bool:
+        return all(any(abs(b[0] - t) <= self.time_margin for b in blacks) for t in targets)
+
+    def _pick_candidate(self, blacks: List[Black], target: float,
+                        allow_hard_cut: bool = False) -> Optional[Black]:
         """Choose the best black interval near `target`.
 
         Zero-duration entries are hard cuts (from scene-change detection) and are
@@ -531,52 +700,16 @@ class VideoProcessor:
         # Smart: prefer long fades close to the target. Duration dominates,
         # proximity breaks ties. (cap keeps end-credits fades from dominating.)
         margin = max(self.time_margin, 1.0)
+
         def score(b):
             start, _end, dur = b
             return min(dur, 8.0) - 1.5 * (abs(start - target) / margin)
         return max(window, key=score)
 
-    def detect_boundaries(self, video_path: str, duration: float,
-                          num_segments: int = 2) -> List[Tuple[float, float, float]]:
-        """Detect the num_segments-1 inter-episode boundaries.
-
-        Comprehensive tries blackdetect (threshold ladder) then a luminance
-        fallback for faint fades. If no real fade is found near a target it
-        returns fewer boundaries than requested, so the caller's
-        on_detection_failure policy (copy/midpoint/skip) takes over rather than
-        splitting at an arbitrary point. Scene-change (hard-cut) detection is
-        only used when explicitly selected.
-        """
-        if num_segments < 2:
-            return []
-        self._progress("Analyzing video for episode transitions...")
-
-        method = self.detection_method
-        targets = self._expected_boundaries(duration, num_segments)
-
-        if method == "Histogram Analysis":
-            chosen = self._choose_boundaries(self._detect_via_histogram(video_path, duration), targets)
-        elif method == "Scene Change Detection":
-            cuts = self._detect_via_scene_change(video_path, duration)
-            chosen = self._choose_boundaries(cuts, targets, allow_hard_cut=True)
-        else:  # Standard Blackdetect Only / Comprehensive
-            blacks = self._detect_black_intervals(video_path, targets)
-            chosen = self._choose_boundaries(blacks, targets)
-            if len(chosen) < len(targets) and method == "Comprehensive (All Methods)":
-                self._progress("No clean fade near a boundary; trying luminance analysis...")
-                hist = self._detect_via_histogram(video_path, duration)
-                chosen = self._choose_boundaries(blacks + hist, targets)
-
-        for b in chosen:
-            kind = "hard cut" if b[2] <= 0.0 else f"fade {b[2]:.2f}s"
-            self._progress(f"  Boundary at {self._seconds_to_time(b[0])} ({kind})")
-        return chosen
-
-    def _choose_boundaries(self, blacks: List[Tuple[float, float, float]],
-                           targets: List[float],
-                           allow_hard_cut: bool = False) -> List[Tuple[float, float, float]]:
+    def _choose_boundaries(self, blacks: List[Black], targets: List[float],
+                           allow_hard_cut: bool = False) -> List[Black]:
         """Pick one distinct candidate per expected boundary target."""
-        chosen: List[Tuple[float, float, float]] = []
+        chosen: List[Black] = []
         used: set = set()
         for target in targets:
             pick = self._pick_candidate(
@@ -587,161 +720,426 @@ class VideoProcessor:
         chosen.sort(key=lambda b: b[0])
         return chosen
 
-    def _detect_via_histogram(self, video_path: str,
-                              duration: float) -> List[Tuple[float, float, float]]:
+    @staticmethod
+    def _merge_blacks(blacks: List[Black], gap: float = 1.0) -> List[Black]:
+        """Join black intervals separated by less than `gap` seconds."""
+        merged: List[Black] = []
+        for start, end, _ in sorted(blacks):
+            if merged and start - merged[-1][1] < gap:
+                start = merged[-1][0]
+                merged.pop()
+            merged.append((start, end, end - start))
+        return merged
+
+    def _find_intro(self, blacks: List[Black], hint: float) -> float:
+        """End of the shared intro in seconds; 0 when there is none to add."""
+        if self.intro_mode == 'off':
+            return 0.0
+        if self.intro_mode == 'fixed':
+            return self.intro_duration
+        fades = self._merge_blacks([b for b in blacks if b[2] >= 0.2])
+        if hint:  # known length: only snap to a fade right next to the known length
+            near = [b for b in fades if b[0] - 5 <= hint <= b[1] + 5]
+            if not near:
+                return hint
+            fades = [min(near, key=lambda b: abs(b[0] - hint))]
+        lo, hi = (0.0, float('inf')) if hint else self.INTRO_RANGE
+        for start, _end, dur in fades:
+            if lo <= start <= hi:
+                return start + min(0.5, dur / 2)
+        return 0.0
+
+    def _find_credits(self, blacks: List[Black], duration: float,
+                      hint: float) -> Optional[Tuple[float, float]]:
+        """(fade start, fade end) of the fade that leads into the end credits.
+
+        Without a known length this is the LAST fade that still leaves a
+        plausible credits length after it: closer to the end there are only
+        logo cards, further away there are act breaks.
+        """
+        if self.credits_mode == 'off':
+            return None
+        fades = self._merge_blacks([b for b in blacks if b[2] >= 0.2])
+
+        if self.credits_mode == 'fixed' or hint:
+            if not hint or hint >= duration / 2:
+                return None
+            reach = 5.0 if self.credits_mode == 'fixed' else 12.0
+            near = [b for b in fades if abs(duration - b[1] - hint) <= reach
+                    and duration - b[1] > 3.0]
+            if near:
+                best = min(near, key=lambda b: abs(duration - b[1] - hint))
+                return best[0], best[1]
+            return duration - hint, duration - hint
+
+        lo, hi = self.CREDITS_RANGE
+        hi = min(hi, duration * 0.15)
+        for start, end, _ in reversed(fades):
+            if lo <= duration - end <= hi:
+                return start, end
+        return None
+
+    def _detect_via_histogram(self, video_path: str, duration: float) -> List[Black]:
         """Luminance-based black detection (fallback for faint fades).
 
         Uses signalstats+metadata=print and parses lavfi.signalstats.YAVG.
         """
         self._progress("Running luminance (signalstats) analysis...")
-        fps = 10
-        cmd = [self.ffmpeg_path, "-i", str(Path(video_path).resolve()),
-               "-vf", f"fps={fps},signalstats,metadata=print", "-f", "null", "-"]
-        try:
-            result = subprocess.run(cmd, capture_output=True, text=True)
-        except Exception as e:
-            self._progress(f"Luminance analysis failed: {e}")
-            return []
+        blacks: List[Black] = []
+        min_dur = float(self.black_duration)
+        state = {'time': 0.0, 'start': None}
 
-        blacks: List[Tuple[float, float, float]] = []
-        black_start: Optional[float] = None
-        cur_time = 0.0
-        min_dur = float(self.black_duration or 0.2)
-        for line in result.stderr.split('\n'):
-            tmatch = re.search(r'pts_time:(\d+\.?\d*)', line)
-            if tmatch:
-                cur_time = float(tmatch.group(1))
-                continue
-            ymatch = re.search(r'lavfi\.signalstats\.YAVG=(\d+\.?\d*)', line)
-            if ymatch:
-                yavg = float(ymatch.group(1))
-                if yavg < 16:  # near-black (0-255 scale)
-                    if black_start is None:
-                        black_start = cur_time
-                elif black_start is not None:
-                    dur = cur_time - black_start
-                    if dur >= min_dur:
-                        blacks.append((black_start, cur_time, dur))
-                    black_start = None
-        if black_start is not None:
-            dur = cur_time - black_start
-            if dur >= min_dur:
-                blacks.append((black_start, cur_time, dur))
+        def close() -> None:
+            start = state['start']
+            if start is not None and state['time'] - start >= min_dur:
+                blacks.append((start, state['time'], state['time'] - start))
+            state['start'] = None
+
+        def on_line(line: str) -> None:
+            m = re.search(r'pts_time:(\d+\.?\d*)', line)
+            if m:
+                state['time'] = float(m.group(1))
+                return
+            m = re.search(r'lavfi\.signalstats\.YAVG=(\d+\.?\d*)', line)
+            if m:
+                # Limited-range video (nearly all of it) has black at Y=16.
+                if float(m.group(1)) < 20:
+                    if state['start'] is None:
+                        state['start'] = state['time']
+                else:
+                    close()
+        self._run_ffmpeg_filter(
+            video_path, "fps=10,format=yuv420p,signalstats,metadata=print:key=lavfi.signalstats.YAVG",
+            duration, on_line)
+        close()
         return blacks
 
-    def _detect_via_scene_change(self, video_path: str,
-                                 duration: float) -> List[Tuple[float, float, float]]:
-        """Scene-change detection for hard cuts (no fade). Kept as candidates
-        regardless of adjacent blackness."""
+    def _detect_via_scene_change(self, video_path: str, duration: float) -> List[Black]:
+        """Scene-change detection for hard cuts (no fade)."""
         self._progress("Running scene-change detection...")
-        cmd = [self.ffmpeg_path, "-i", str(Path(video_path).resolve()),
-               "-vf", "select='gt(scene,0.4)',metadata=print", "-f", "null", "-"]
-        try:
-            result = subprocess.run(cmd, capture_output=True, text=True)
-        except Exception as e:
-            self._progress(f"Scene-change detection failed: {e}")
-            return []
-        cuts: List[Tuple[float, float, float]] = []
-        for line in result.stderr.split('\n'):
-            tmatch = re.search(r'pts_time:(\d+\.?\d*)', line)
-            if tmatch:
-                t = float(tmatch.group(1))
-                # A hard cut has no measurable fade; treat as a zero-length mark.
-                cuts.append((t, t, 0.0))
+        cuts: List[Black] = []
+
+        def on_line(line: str) -> None:
+            m = re.search(r'pts_time:(\d+\.?\d*)', line)
+            if m:
+                t = float(m.group(1))
+                cuts.append((t, t, 0.0))  # a hard cut has no measurable fade
+        self._run_ffmpeg_filter(
+            video_path, "select='gt(scene,0.4)',metadata=print", duration, on_line)
         return cuts
 
+    def _analyze(self, video_path: str, duration: float, num_segments: int,
+                 show: str) -> Tuple[float, Optional[Tuple[float, float]], List[Black], List[float]]:
+        """Locate everything needed to cut: (intro end, credits fade,
+        boundaries, expected boundary targets).
+
+        Fewer boundaries than expected may come back; the caller then applies
+        the on_detection_failure policy instead of cutting at a random spot.
+        """
+        self._progress("Analyzing video (this reads the whole file)...")
+        method = self.detection_method
+        if method == "Histogram Analysis":
+            blacks = self._detect_via_histogram(video_path, duration)
+        else:
+            blacks = self._run_blackdetect(video_path, duration, self.black_duration,
+                                           self.pixel_threshold, self.picture_threshold)
+
+        hints = self._show_hints(show) if self.intro_mode == 'auto' or self.credits_mode == 'auto' else {}
+        intro = min(self._find_intro(
+            blacks, self.intro_duration or hints.get('intro_duration', 0.0)), duration / 2)
+        # Credits have the same length all season, so files already processed
+        # are the next best hint after an explicit or per-show length.
+        seen = sorted(self._credits_seen.get(show_key(show), []))
+        hint = (self.credits_duration or hints.get('credits_duration')
+                or (seen[len(seen) // 2] if seen else 0.0))
+        credits = self._find_credits(blacks, duration, hint)
+        credits_len = duration - credits[1] if credits else 0.0
+        if credits:
+            self._credits_seen.setdefault(show_key(show), []).append(credits_len)
+
+        targets = self._expected_boundaries(duration, num_segments, intro, credits_len)
+
+        # The boundary can be neither the intro's fade nor the credits' fade.
+        body_end = credits[0] if credits else duration - 5
+
+        def inside(found: List[Black]) -> List[Black]:
+            return [b for b in found if b[0] > intro + 5 and b[1] < body_end]
+
+        if method == "Scene Change Detection":
+            cuts = inside(self._detect_via_scene_change(video_path, duration))
+            chosen = self._choose_boundaries(cuts, targets, allow_hard_cut=True)
+        else:
+            usable = inside(blacks)
+            if method != "Histogram Analysis" and not self._in_reach(usable, targets):
+                # Relax until a fade shows up near every expected boundary.
+                for d, pix, pic in (("0.1", "0.20", "0.92"), ("0.05", "0.30", "0.85")):
+                    if self.cancel_requested:
+                        break
+                    self._progress(f"  No fade near the boundary; retrying with relaxed "
+                                   f"thresholds (d={d} pix={pix} pic={pic})...")
+                    usable = inside(self._run_blackdetect(video_path, duration, d, pix, pic))
+                    if self._in_reach(usable, targets):
+                        break
+            chosen = self._choose_boundaries(usable, targets)
+            if (len(chosen) < len(targets) and method == "Comprehensive (All Methods)"
+                    and not self.cancel_requested):
+                usable += inside(self._detect_via_histogram(video_path, duration))
+                chosen = self._choose_boundaries(usable, targets)
+        return intro, credits, chosen, targets
+
+    # --------------------------------------------------------- cut points
+    def _get_keyframes(self, video_path: str) -> List[float]:
+        times: List[float] = []
+
+        def on_line(line: str) -> None:
+            cells = line.strip().split(',')
+            if len(cells) >= 2 and 'K' in cells[1]:
+                try:
+                    times.append(float(cells[0]))
+                except ValueError:
+                    pass  # "N/A"
+        self._run([self.ffprobe_path, "-v", "quiet", "-select_streams", "v:0",
+                   "-show_entries", "packet=pts_time,flags", "-of", "csv=p=0",
+                   self._abs(video_path)], on_line=on_line, merge_stderr=False)
+        return sorted(times)
+
+    def _start_point(self, lo: float, hi: float, keyframes: List[float],
+                     early_cost: float = 1.0) -> float:
+        """Where to start a part whose content begins after the fade [lo, hi].
+
+        Exact mode can start anywhere. A lossless cut needs a keyframe: one
+        inside the fade is perfect, otherwise take the closest one, which
+        shows a moment of the previous scene or loses a moment of the new one.
+        early_cost > 1 makes the former less acceptable.
+        """
+        after_fade = self.split_point == "After Fade"
+        if self.cut_mode == CUT_EXACT:
+            return hi if after_fade else lo
+        if not keyframes:
+            return lo
+        inside = [k for k in keyframes if lo <= k <= hi]
+        if inside:
+            return inside[-1] if after_fade else inside[0]
+        best = min(keyframes, key=lambda k: (lo - k) * early_cost if k < lo else k - hi)
+        off = lo - best if best < lo else best - hi
+        if off > 0.25:
+            what = "early" if best < lo else "late"
+            self._progress(f"  Closest lossless cut to {self._seconds_to_time(lo if best < lo else hi)} is "
+                           f"{off:.1f}s {what}; use Exact cutting for a frame-accurate cut.")
+        return best
+
+    def _build_segments(self, boundaries: List[Black], duration: float, intro: float,
+                        credits: Optional[Tuple[float, float]], keyframes: List[float],
+                        titles: List[str], episodes: List[int], season: int) -> List[Segment]:
+        """Turn the detected times into one Segment per episode."""
+        starts, ends = [0.0], []
+        for start, end, dur in boundaries:
+            # Keep a moment of black so the ending does not feel clipped.
+            ends.append(start + min(1.0, dur / 2))
+            starts.append(self._start_point(start, end, keyframes))
+        ends.append(duration)
+        # Rather lose a moment of credits than show another episode's ending.
+        credits_start = (self._start_point(credits[0], credits[1], keyframes, early_cost=4.0)
+                         if credits else None)
+
+        segments = []
+        count = len(starts)
+        for i in range(count):
+            title = titles[i] if i < len(titles) else None
+            number = episodes[i] if i < len(episodes) else episodes[-1] + i - len(episodes) + 1
+            if len(titles) == 1 and count > 1:
+                # One title for a multi-part file ("Pilot" S01E01-02).
+                info = self._lookup_episode(season, number, None)
+                title = f"{titles[0]} (Part {i + 1})"
+            else:
+                info = self._lookup_episode(season, number, title)
+            parts = []
+            if i > 0 and intro > 0:
+                parts.append(("intro", 0.0, intro))
+            parts.append(("episode", starts[i], ends[i]))
+            if i < count - 1 and credits_start is not None:
+                parts.append(("credits", credits_start, duration))
+            segments.append(Segment(title, number, info, parts))
+        return segments
+
     # --------------------------------------------------------- splitting
-    def _extract_part(self, video_path: str, start: str, end: str, out_file: str) -> bool:
-        """Extract [start, end] into out_file with mkvmerge (no re-encode)."""
-        cmd = [self.mkvmerge_path, "--output", str(Path(out_file).resolve()),
-               "--split", f"parts:{start}-{end}", str(Path(video_path).resolve())]
-        result = subprocess.run(cmd, capture_output=True, text=True)
-        if result.returncode not in (0, 1):  # 1 = warnings, output still made
-            logging.error(f"mkvmerge error: {result.stderr}")
+    def _stream_info(self, video_path: str) -> List[dict]:
+        _, out = self._run([self.ffprobe_path, "-v", "quiet", "-print_format", "json",
+                            "-show_streams", self._abs(video_path)], merge_stderr=False)
+        try:
+            return json.loads(out).get('streams', [])
+        except ValueError:
+            return []
+
+    def _write_lossless(self, video_path: str, parts, out_file: str) -> bool:
+        """Copy each part without re-encoding, then join them.
+
+        mkvmerge starts exactly on the chosen keyframe (an ffmpeg seek can land
+        one keyframe early with B-frames) but only ends on keyframes, so ffmpeg
+        then trims the end to the exact frame.
+        """
+        pieces = []
+        for n, (_kind, start, end) in enumerate(parts):
+            source, piece = video_path, f"{out_file}.{n}.mkv"
+            if start > 0:
+                source = f"{out_file}.{n}.start.mkv"
+                # 1 ms of slack: the split happens at the first keyframe from here.
+                code, out = self._run([
+                    self.mkvmerge_path, "--output", self._abs(source), "--split",
+                    f"parts:{self._seconds_to_time(start - 0.001)}-{self._seconds_to_time(end)}",
+                    self._abs(video_path)])
+                if code not in (0, 1) or not os.path.exists(source):
+                    if not self.cancel_requested:
+                        logging.error(f"Could not extract part {n + 1}: {out[-600:].strip()}")
+                    return False
+            code, out = self._run([
+                self.ffmpeg_path, "-hide_banner", "-v", "error", "-y", "-i", self._abs(source),
+                "-t", f"{end - start:.6f}", "-map", "0", "-c", "copy", self._abs(piece)])
+            if source != video_path:
+                os.remove(source)
+            if code != 0 or not os.path.exists(piece):
+                if not self.cancel_requested:
+                    logging.error(f"Could not extract part {n + 1}: {out[-600:].strip()}")
+                return False
+            pieces.append(piece)
+        cmd = [self.mkvmerge_path, "--output", self._abs(out_file), self._abs(pieces[0])]
+        for piece in pieces[1:]:
+            cmd += ["+", self._abs(piece)]
+        code, out = self._run(cmd)
+        for piece in pieces:
+            os.remove(piece)
+        if code not in (0, 1):  # 1 = warnings, output still made
+            if not self.cancel_requested:
+                logging.error(f"mkvmerge error: {out[-600:].strip()}")
             return False
-        return self._resolve_split_output(out_file) is not None
+        return os.path.exists(out_file)
 
-    @staticmethod
-    def _resolve_split_output(out_file: str) -> Optional[str]:
-        """mkvmerge may name a single-part output exactly, or suffix it -001."""
-        p = Path(out_file)
-        if p.exists():
-            return str(p)
-        numbered = p.with_name(f"{p.stem}-001{p.suffix}")
-        return str(numbered) if numbered.exists() else None
+    def _write_exact(self, video_path: str, parts, out_file: str) -> bool:
+        """Re-encode the parts into one file with frame-accurate cuts."""
+        streams = self._stream_info(video_path)
+        audio = [s for s in streams if s.get('codec_type') == 'audio']
+        video = next((s for s in streams if s.get('codec_type') == 'video'), {})
+        cmd = [self.ffmpeg_path, "-hide_banner", "-v", "error", "-y"]
+        pads = ""
+        for n, (_kind, start, end) in enumerate(parts):
+            cmd += ["-ss", f"{start:.6f}", "-t", f"{end - start:.6f}", "-i", self._abs(video_path)]
+            pads += f"[{n}:v:0]" + "".join(f"[{n}:a:{a}]" for a in range(len(audio)))
+        outs = "[v]" + "".join(f"[a{a}]" for a in range(len(audio)))
+        cmd += ["-filter_complex", f"{pads}concat=n={len(parts)}:v=1:a={len(audio)}{outs}",
+                "-map", "[v]", "-c:v", "libx264", "-crf", "18", "-preset", "medium"]
+        if video.get('field_order') in ('tt', 'bb', 'tb', 'bt'):
+            cmd += ["-flags", "+ilme+ildct"]
+        for a, stream in enumerate(audio):
+            cmd += ["-map", f"[a{a}]"]
+            language = (stream.get('tags') or {}).get('language')
+            if language:
+                cmd += [f"-metadata:s:a:{a}", f"language={language}"]
+        cmd += ["-c:a", "aac", "-b:a", "192k", "-map_chapters", "-1", self._abs(out_file)]
+        code, out = self._run(cmd)
+        if code != 0:
+            if not self.cancel_requested:
+                logging.error(f"Encoding failed: {out[-600:].strip()}")
+            return False
+        return os.path.exists(out_file)
 
-    def _unique_output(self, output_file: str) -> str:
-        """Avoid silently overwriting an existing output file."""
-        if not os.path.exists(output_file):
-            return output_file
-        base, ext = os.path.splitext(output_file)
+    def _output_path(self, name: str) -> Optional[str]:
+        """Final path for an output, honoring if_exists. None = leave as is."""
+        path = os.path.join(self.output_folder, self._sanitize_filename(name))
+        if not os.path.exists(path) or self.if_exists == "overwrite":
+            return path
+        if self.if_exists == "skip":
+            self._progress(f"Already exists, skipped: {os.path.basename(path)}")
+            self.results['existing'].append(os.path.basename(path))
+            return None
+        base, ext = os.path.splitext(path)
         i = 2
         while os.path.exists(f"{base} ({i}){ext}"):
             i += 1
         return f"{base} ({i}){ext}"
 
-    def split_video(self, video_path: str,
-                    segments: List[Tuple[float, float, dict, bool]]) -> int:
-        """Write each segment. `segments` = list of
-        (start_sec, end_sec, episode_info_or_None, prepend_intro). Returns the
-        number of segments written."""
-        input_ext = os.path.splitext(video_path)[1].lower()
-        if input_ext not in ('.mkv',):
-            input_ext = '.mkv'  # mkvmerge always outputs matroska
-        show_name = self._current_show or "Show"
-        season = self._current_season or 1
-        written = 0
+    def _copy_out(self, src: str, name: str) -> Optional[str]:
+        """Copy a source file to the output folder; returns the new path."""
+        dest = self._output_path(name)
+        if not dest:
+            return None
+        if self.dry_run:
+            return dest
+        if os.path.abspath(dest) == os.path.abspath(src):
+            return dest  # output folder is the input folder
+        shutil.copy2(src, dest)
+        return dest
 
-        for i, (start, end, info, prepend_intro) in enumerate(segments, 1):
+    def _check_names(self, file: str, show: str, season: int, segments: List[Segment]) -> None:
+        """Report numbering that looks doubtful. Nothing is changed: only the
+        user can tell whether the filename or the episode list is right."""
+        notes = []
+        for seg in segments:
+            s, e = ((seg.info['season'], seg.info['episode']) if seg.info
+                    else (season, seg.number))
+            name = seg.info['full_name'] if seg.info else seg.title or ""
+            if not seg.info and seg.title and self.episode_map:
+                notes.append(f"'{name}' is not in the episode list; "
+                             f"S{s:02d}E{e:02d} comes from the filename")
+            elif seg.info and s != season:
+                notes.append(f"'{name}' is S{s:02d}E{e:02d} in the episode list, "
+                             f"but the filename says season {season}")
+            other = self._codes_used.setdefault((show_key(show), s, e), name)
+            if other != name:
+                notes.append(f"S{s:02d}E{e:02d} is used for both '{other}' and '{name}'")
+        order = [(x.info['season'], x.info['episode']) for x in segments if x.info]
+        if order != sorted(order):
+            notes.append("the titles are not in episode order; if the video plays them the "
+                         "other way around, swap them in the filename")
+        for note in notes:
+            self._progress(f"  CHECK: {note}.")
+            self.results['check_names'].append(f"{file}: {note}")
+
+    def split_video(self, video_path: str, segments: List[Segment],
+                    show: str, season: int) -> int:
+        """Write each segment. Returns the number of files written (or, in a
+        preview, planned)."""
+        written = 0
+        for i, seg in enumerate(segments):
             if self.cancel_requested:
                 break
-            if info:
-                out_name = (f"{show_name} - S{info['season']:02d}E{info['episode']:02d} "
-                            f"- {info['full_name']}{input_ext}")
+            if seg.info:
+                name = (f"{show} - S{seg.info['season']:02d}E{seg.info['episode']:02d} "
+                        f"- {seg.info['full_name']}.mkv")
             else:
-                ep_num = (self._current_episodes[i - 1]
-                          if self._current_episodes and i - 1 < len(self._current_episodes)
-                          else i)
-                out_name = f"{show_name} - S{season:02d}E{ep_num:02d} - Part {i}{input_ext}"
-            output_file = self._unique_output(
-                os.path.join(self.output_folder, self._sanitize_filename(out_name)))
-
-            start_s = self._seconds_to_time(start)
-            end_s = self._seconds_to_time(end)
-            temp_out = os.path.join(self.temp_folder, f"seg_{i}.mkv")
-
-            if prepend_intro and self.INTRO_DURATION > 0:
-                intro_file = os.path.join(self.temp_folder, f"intro_{i}.mkv")
-                body_file = os.path.join(self.temp_folder, f"body_{i}.mkv")
-                if not self._extract_part(video_path, "00:00:00.000",
-                                          self._seconds_to_time(self.INTRO_DURATION), intro_file):
-                    logging.error(f"Segment {i}: failed to extract intro."); continue
-                if not self._extract_part(video_path, start_s, end_s, body_file):
-                    logging.error(f"Segment {i}: failed to extract body."); continue
-                concat = [self.mkvmerge_path, "--output", str(Path(temp_out).resolve()),
-                          str(Path(self._resolve_split_output(intro_file)).resolve()),
-                          '+', str(Path(self._resolve_split_output(body_file)).resolve())]
-                res = subprocess.run(concat, capture_output=True, text=True)
-                if res.returncode not in (0, 1):
-                    logging.error(f"Segment {i}: concat failed: {res.stderr}"); continue
-            else:
-                if not self._extract_part(video_path, start_s, end_s, temp_out):
-                    logging.error(f"Segment {i}: extraction failed."); continue
-
-            produced = self._resolve_split_output(temp_out)
-            if not produced:
-                logging.error(f"Segment {i}: output not produced."); continue
-            shutil.move(produced, output_file)
-            self._progress(f"Saved: {os.path.basename(output_file)}")
+                name = f"{show} - S{season:02d}E{seg.number:02d}"
+                name += f" - {seg.title}.mkv" if seg.title else ".mkv"
+            output_file = self._output_path(name)
+            if not output_file:
+                continue
+            total = sum(end - start for _k, start, end in seg.parts)
+            label = "Would write" if self.dry_run else "Writing"
+            self._progress(f"{label}: {os.path.basename(output_file)}  "
+                           f"[{self._seconds_to_time(total)}]")
+            for kind, start, end in seg.parts:
+                self._progress(f"    {kind:<8}{self._seconds_to_time(start)} - "
+                               f"{self._seconds_to_time(end)}")
+            if not self.dry_run:
+                temp_out = os.path.join(self.temp_folder, f"seg_{i}.mkv")
+                write = self._write_exact if self.cut_mode == CUT_EXACT else self._write_lossless
+                if not write(video_path, seg.parts, temp_out):
+                    if not self.cancel_requested:
+                        self.results['failed'].append(os.path.basename(output_file))
+                    continue
+                if os.path.exists(output_file):
+                    os.remove(output_file)  # if_exists == "overwrite"
+                shutil.move(temp_out, output_file)
+            self.results['written'].append(os.path.basename(output_file))
             written += 1
+            self._file_progress(0.7 + 0.3 * (i + 1) / len(segments))
         return written
 
     # ------------------------------------------------------------- orchestrate
     def process_videos(self) -> None:
+        self._reset_results()
         try:
             files = sorted(f for f in os.listdir(self.input_folder)
                            if f.lower().endswith(self.SUPPORTED_FORMATS))
-        except FileNotFoundError:
+        except OSError:
             self._progress(f"Input folder not found: {self.input_folder}")
             return
         if not files:
@@ -749,151 +1147,150 @@ class VideoProcessor:
                            f"Supported: {', '.join(self.SUPPORTED_FORMATS)}")
             return
 
-        total = len(files)
+        self._file_total = len(files)
         for index, file in enumerate(files):
             if self.cancel_requested:
                 break
-            self._progress(f"\n--- Processing {index + 1}/{total}: {file} ---",
-                           (index / total) * 100)
+            self._file_index = index
+            self._progress(f"\n--- {'Previewing' if self.dry_run else 'Processing'} "
+                           f"{index + 1}/{len(files)}: {file} ---", index / len(files) * 100)
             self.temp_folder = tempfile.mkdtemp(prefix="sss_")
             try:
                 self._process_one(file)
             except Exception as e:
                 logging.error(f"Error processing {file}: {e}", exc_info=True)
+                self.results['failed'].append(file)
             finally:
                 shutil.rmtree(self.temp_folder, ignore_errors=True)
                 self.temp_folder = None
+        self._report()
 
-        status = "Processing stopped." if self.cancel_requested else "All videos processed!"
-        self._progress(status, 100)
+    def _report(self) -> None:
+        r = self.results
+        if self.cancel_requested:
+            self._progress("\nProcessing stopped.")
+        else:
+            self._progress("\nPreview finished. No files were written." if self.dry_run
+                           else "\nAll videos processed!", 100)
+        self._progress(f"  Episodes {'planned' if self.dry_run else 'written'}: {len(r['written'])}")
+        for key, text in (
+                ('existing', "Already there, left as is"),
+                ('unsplit', "Copied without splitting (no boundary found)"),
+                ('skipped', "Skipped"),
+                ('failed', "FAILED"),
+                ('check_names', "Please check these names"),
+                ('no_intro', "No intro found, so none was added"),
+                ('no_credits', "No end credits found, so none were added (set a Credits "
+                               "length in the settings to always add them)")):
+            if r[key]:
+                self._progress(f"  {text}: {len(r[key])}")
+                for name in r[key]:
+                    self._progress(f"    - {name}")
 
     def _process_one(self, file: str) -> None:
         src_path = os.path.join(self.input_folder, file)
-        show_name, season, episodes, remainder = self._get_episode_info(file)
-        if not show_name or season is None:
-            self._progress(f"WARNING: Could not parse 'Show - SxxExx - Title' from "
-                           f"'{file}'. Skipping.")
+        show, season, episodes, remainder = self._get_episode_info(file)
+        if not show or season is None:
+            self._progress("WARNING: Skipped, because the name has no show and episode "
+                           "number. Rename it like: Show Name - S01E01-02 - Title A + Title B")
+            self.results['skipped'].append(file)
             return
 
+        self._use_list_for(show)
         titles = self._split_segments(remainder, season)
-        num_segments = max(len(titles), len(episodes)) if (titles or episodes) else 1
+        # Several titles are the best evidence of how many episodes there are.
+        num_segments = len(titles) if len(titles) > 1 else len(episodes)
 
-        self._current_show = show_name
-        self._current_season = season
-        self._current_episodes = episodes
-
-        # Single-episode file: copy through, named from the CSV when matched.
-        # (No remux needed - a straight copy preserves the original container.)
+        # Single-episode file: copy through, named from the list when matched.
         if num_segments < 2:
-            title = titles[0] if titles else remainder
-            info = self._lookup_episode(season, episodes[0], title)
+            info = self._lookup_episode(season, episodes[0], titles[0] if titles else None)
+            name = file
             if info:
-                out_name = (f"{show_name} - S{season:02d}E{info['episode']:02d} "
-                            f"- {info['full_name']}{os.path.splitext(file)[1]}")
+                name = (f"{show} - S{info['season']:02d}E{info['episode']:02d} "
+                        f"- {info['full_name']}{os.path.splitext(file)[1]}")
             else:
-                self._progress(f"NOTE: No episode-list match for '{title}'; "
-                               f"copying with original name.")
-                out_name = file
-            dest = self._unique_output(
-                os.path.join(self.output_folder, self._sanitize_filename(out_name)))
-            shutil.copy2(src_path, dest)
-            self._progress(f"Single episode -> {os.path.basename(dest)}")
+                self._progress("NOTE: Not in the episode list; keeping the original name.")
+            dest = self._copy_out(src_path, name)
+            if dest:
+                self._progress(f"Single episode -> {os.path.basename(dest)}")
+                self.results['written'].append(os.path.basename(dest))
             return
 
-        # Multi-episode: convert to MKV (copy, no re-encode) so mkvmerge can
-        # split precisely. Only done for files that will actually be split.
+        # Work on an MKV remux (no re-encode) so every container cuts the same.
         video_path = src_path
         if not file.lower().endswith('.mkv'):
-            mkv_path = os.path.join(self.temp_folder, os.path.splitext(file)[0] + '.mkv')
-            if not self.convert_to_mkv(src_path, mkv_path):
-                self._progress(f"WARNING: Could not convert {file} to MKV. Skipping.")
+            video_path = os.path.join(self.temp_folder, 'source.mkv')
+            if not self.convert_to_mkv(src_path, video_path):
+                if not self.cancel_requested:
+                    self._progress(f"WARNING: Could not read {file}. Skipped.")
+                    self.results['failed'].append(file)
                 return
-            video_path = mkv_path
 
         duration = self.get_video_duration(video_path)
         if not duration:
-            self._progress(f"WARNING: Could not read duration of {file}. Skipping.")
+            if not self.cancel_requested:
+                self._progress(f"WARNING: Could not read the duration of {file}. Skipped.")
+                self.results['failed'].append(file)
             return
         self._progress(f"Duration: {self._seconds_to_time(duration)} "
                        f"({duration/60:.1f} min); expecting {num_segments} episodes.")
 
-        boundaries = self.detect_boundaries(video_path, duration, num_segments)
-
-        if len(boundaries) < num_segments - 1:
-            self._handle_detection_failure(src_path, video_path, file, duration,
-                                           num_segments, len(boundaries),
-                                           titles, episodes, season)
+        intro, credits, boundaries, targets = self._analyze(
+            video_path, duration, num_segments, show)
+        if self.cancel_requested:
             return
 
-        segments = self._build_segments(boundaries, duration, titles, episodes, season)
-        n = self.split_video(video_path, segments)
-        self._progress(f"Done: wrote {n} file(s) for {file}.")
+        if len(boundaries) < num_segments - 1:
+            self._progress(f"WARNING: Found only {len(boundaries)} of {num_segments - 1} "
+                           f"transition(s) for {file}.")
+            if self.on_detection_failure == "skip":
+                self._progress("Skipping (as set for files without a boundary).")
+                self.results['skipped'].append(file)
+                return
+            if self.on_detection_failure != "midpoint":
+                dest = self._copy_out(src_path, file)
+                if dest:
+                    self._progress(f"Copied source unsplit -> {os.path.basename(dest)}")
+                    self.results['unsplit'].append(file)
+                return
+            self._progress("Splitting at the estimated boundary instead.")
+            boundaries = [(t, t, 0.0) for t in targets]
 
-    def _build_segments(self, boundaries, duration, titles, episodes, season):
-        """Turn boundary times into (start, end, info, prepend_intro) segments."""
-        cut_starts = [0.0]
-        cut_ends = []
-        for b in boundaries:
-            start, end, _ = b
-            cut_ends.append(start)  # previous episode always ends at fade start
-            if self.split_point == "After Fade":
-                cut_starts.append(end)   # drop the fade
-            else:  # "At Start of Fade"
-                cut_starts.append(start)
-        cut_ends.append(duration)
+        if intro > 0:
+            self._progress(f"  Intro:    first {intro:.1f}s")
+        elif self.intro_mode == 'auto':
+            self.results['no_intro'].append(file)
+        for start, _end, dur in boundaries:
+            kind = "cut" if dur <= 0 else f"fade {dur:.2f}s"
+            self._progress(f"  Boundary: {self._seconds_to_time(start)} ({kind})")
+        if credits:
+            self._progress(f"  Credits:  last {duration - credits[1]:.1f}s")
+        elif self.credits_mode != 'off':
+            self.results['no_credits'].append(file)
 
-        segments = []
-        for i in range(len(cut_starts)):
-            title = titles[i] if i < len(titles) else None
-            ep_num = episodes[i] if i < len(episodes) else None
-            info = None
-            if ep_num is not None:
-                info = self._lookup_episode(season, ep_num, title)
-            elif title:
-                info = self._find_matching_episode(title, season)
-            segments.append((cut_starts[i], cut_ends[i], info, i > 0))
-        return segments
-
-    def _handle_detection_failure(self, src_path, video_path, file, duration,
-                                  num_segments, found, titles, episodes, season):
-        mode = self.on_detection_failure
-        self._progress(f"WARNING: Found only {found} of {num_segments - 1} "
-                       f"transition(s) for {file}.")
-        if mode == "midpoint":
-            self._progress("Falling back to a derived-midpoint split.")
-            targets = self._expected_boundaries(duration, num_segments)
-            fake = [(t, t, 0.0) for t in targets]
-            segments = self._build_segments(fake, duration, titles, episodes, season)
-            n = self.split_video(video_path, segments)
-            self._progress(f"Midpoint fallback wrote {n} file(s).")
-        elif mode == "skip":
-            self._progress("Skipping (on_detection_failure=skip).")
-        else:  # "copy"
-            dest = self._unique_output(os.path.join(self.output_folder, file))
-            shutil.copy2(src_path, dest)
-            self._progress(f"Copied source unsplit -> {os.path.basename(dest)} "
-                           f"(no reliable boundary found).")
+        keyframes = [] if self.cut_mode == CUT_EXACT else self._get_keyframes(video_path)
+        segments = self._build_segments(boundaries, duration, intro, credits, keyframes,
+                                        titles, episodes, season)
+        self._check_names(file, show, season, segments)
+        self.split_video(video_path, segments, show, season)
 
     def convert_to_mkv(self, input_video: str, output_video: str) -> bool:
-        cmd = [self.ffmpeg_path, "-i", str(Path(input_video).resolve()),
-               "-c", "copy", "-sn", "-y", str(Path(output_video).resolve())]
-        try:
-            subprocess.run(cmd, capture_output=True, text=True, check=True)
-            return True
-        except subprocess.CalledProcessError as e:
-            logging.error(f"Error converting to MKV: {e.stderr}")
-            return False
-
-    # Attributes populated per-file during processing.
-    _current_show: Optional[str] = None
-    _current_season: Optional[int] = None
-    _current_episodes: Optional[List[int]] = None
+        """Remux to MKV keeping every audio track, and subtitles if possible."""
+        base = [self.ffmpeg_path, "-hide_banner", "-v", "error", "-y",
+                "-fflags", "+genpts", "-i", self._abs(input_video),
+                "-map", "0:v:0", "-map", "0:a?"]
+        out = ""
+        # MP4 text subtitles must become SRT in MKV; image ones can only be copied.
+        for subs in (["-map", "0:s?", "-c:s", "srt"], ["-map", "0:s?"], ["-sn"]):
+            code, out = self._run(base + ["-c", "copy"] + subs + [self._abs(output_video)])
+            if code == 0:
+                return True
+            if self.cancel_requested:
+                return False
+        logging.error(f"Error converting to MKV: {out[-600:].strip()}")
+        return False
 
 
 if __name__ == "__main__":
-    log_file = setup_logging()
-    logging.info(f"Starting video processing at {datetime.now()}")
-    logging.info(f"Log file: {log_file}")
-    processor = VideoProcessor("input_videos", "output_videos")
-    processor.process_videos()
-    logging.info(f"Processing completed at {datetime.now()}")
+    setup_logging()
+    VideoProcessor("input_videos", "output_videos").process_videos()

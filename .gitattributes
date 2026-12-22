@@ -1,0 +1,5 @@
+# Line endings must be right in release zips too: cmd needs CRLF, and a CRLF
+# shell script does not start on macOS/Linux.
+* text=auto
+*.bat text eol=crlf
+*.sh text eol=lf

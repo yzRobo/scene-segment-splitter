@@ -1,8 +1,11 @@
 {
     "input_folder": "input_videos",
     "output_folder": "output_videos",
-    "episode_csv": "episode_list.csv",
-    "intro_duration": 47,
+    "episode_csv": "Auto",
+    "intro_mode": "auto",
+    "intro_duration": 0,
+    "credits_mode": "auto",
+    "credits_duration": 0,
     "auto_target": true,
     "target_time": 710,
     "time_margin": 120,
@@ -12,16 +15,24 @@
     "transition_selection": "Smart",
     "split_point": "At Start of Fade",
     "detection_method": "Comprehensive (All Methods)",
+    "cut_mode": "Lossless (fast)",
     "on_detection_failure": "copy",
+    "if_exists": "keep both",
     "_comment": "Sample configuration for Scene Segment Splitter. Copy this and edit per show.",
     "_help": {
-        "intro_duration": "Seconds of shared intro to re-insert at the start of every episode after the first.",
-        "auto_target": "true = derive the expected boundary from the runtime ((duration+intro)/2). Set false to force target_time.",
+        "intro_mode": "auto (find the fade after the title sequence) | fixed (use intro_duration) | off",
+        "intro_duration": "Seconds of shared intro added to every episode after the first. With auto: the known length, or 0 if unknown.",
+        "credits_mode": "auto (find the fade before the end credits) | fixed (use credits_duration) | off",
+        "credits_duration": "Seconds of end credits added to every episode before the last. With auto: the known length, or 0 if unknown.",
+        "episode_csv": "Auto (choose from episode_lists/ by show name) or a path to a CSV.",
+        "auto_target": "true = derive the expected boundary from the runtime. Set false to force target_time.",
         "target_time": "Manual expected boundary (seconds) used only when auto_target is false.",
         "time_margin": "How far (+/- seconds) from the expected boundary to search.",
         "transition_selection": "Smart | Select Latest Transition | Select Earliest Transition",
         "split_point": "At Start of Fade | After Fade",
         "detection_method": "Comprehensive (All Methods) | Standard Blackdetect Only | Histogram Analysis | Scene Change Detection",
-        "on_detection_failure": "copy (copy source unsplit) | midpoint (split at derived midpoint) | skip"
+        "on_detection_failure": "copy (copy source unsplit) | midpoint (split at derived midpoint) | skip",
+        "cut_mode": "Lossless (fast) | Exact (re-encode)",
+        "if_exists": "keep both | skip | overwrite"
     }
 }

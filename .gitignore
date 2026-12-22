@@ -181,3 +181,7 @@ frames_analysis_*/
 /input_videos/*
 !/output_videos/.gitkeep
 !/input_videos/.gitkeep
+
+# Per-user state
+/settings.json
+/backups/

@@ -9,8 +9,8 @@ if [ -x ".venv/bin/python" ]; then
     PY=".venv/bin/python"
 fi
 
-if ! "$PY" --version >/dev/null 2>&1; then
-    echo "ERROR: python3 not found. Install Python 3.10+."
+if ! "$PY" -c "import sys; sys.exit(sys.version_info < (3, 10))" >/dev/null 2>&1; then
+    echo "ERROR: Python 3.10 or newer not found."
     exit 1
 fi
 

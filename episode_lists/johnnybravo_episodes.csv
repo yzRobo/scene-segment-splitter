@@ -1,55 +1,54 @@
 SeasonNumber,EpisodeNumber,EpisodeName,AbbvCombo
 1,1,Johnny Bravo,S01E01
-1,2,"Jungle Boy in ""Mr. Monkeyman""",S01E02
-1,3,Johnny Bravo and the Amazon Women,S01E03
+1,2,Jungle Boy In Mr. Monkeyman,S01E02
+1,3,Johnny Bravo And The Amazon Women,S01E03
 1,4,Super Duped,S01E04
-1,5,Bungled in the Jungle,S01E05
+1,5,Bungled In The Jungle,S01E05
 1,6,Bearly Enough Time,S01E06
-1,7,The Sensitive Male,S01E07
+1,7,The Sensitive Male!,S01E07
 1,8,Bravo Dooby-Doo,S01E08
-1,9,Date with an Antelope,S01E09
-1,10,Did You See a Bull Run by Here?,S01E10
+1,9,Date With an Antelope,S01E09
+1,10,Did You See A Bull Run By Here?,S01E10
 1,11,Cookie Crisis,S01E11
-1,12,I Used to Be Funny,S01E12
+1,12,I Used To Be Funny,S01E12
 1,13,My Fair Dork,S01E13
-1,14,'Twas the Night,S01E14
+1,14,Twas The Night,S01E14
 1,15,Blarney Buddies,S01E15
-1,16,Over the Hump!,S01E16
+1,16,Over The Hump!,S01E16
 1,17,Johnny Meets Farrah Fawcett,S01E17
-1,18,Hip-Hop Flop,S01E18
-1,19,"Talk to Me, Baby",S01E19
+1,18,Hip Hop Flop,S01E18
+1,19,"Talk To Me, Baby",S01E19
 1,20,Blanky Hanky Panky,S01E20
 1,21,Beach Blanket Bravo,S01E21
 1,22,The Day the Earth Didn't Move Around Very Much,S01E22
 1,23,The Aisle of Mixed-Up Toys,S01E23
 1,24,Substitute Teacher,S01E24
-1,25,A Wolf in Chick's Clothing,S01E25
+1,25,A Wolf In Chick's Clothing,S01E25
 1,26,Intensive Care,S01E26
-1,27,Karate Choppers,S01E27
-1,28,Jumbo Johnny,S01E28
-1,29,The Perfect Gift,S01E29
-1,30,"Bravo, James Bravo",S01E30
-1,31,Going Batty,S01E31
-1,32,Berry the Butler,S01E32
-1,33,Red Riding Johnny,S01E33
-1,34,The Prince and the Pinhead,S01E34
-1,35,Claws!,S01E35
-1,36,Cover Boy Johnny,S01E36
-1,37,To Helga and Back,S01E37
-1,38,Moby Jerk,S01E38
-1,39,A Gel for Johnny,S01E39
+1,27,Jumbo Johnny,S01E27
+1,28,The Perfect Gift,S01E28
+1,29,"Bravo, James Bravo",S01E29
+1,30,Going Batty,S01E30
+1,31,Berry The Butler,S01E31
+1,32,Red Faced In The White House,S01E32
+1,33,The Man Who Cried Clown,S01E33
+1,34,Johnny Real Good,S01E34
+1,35,Little Talky Tabitha!,S01E35
+1,36,Johnny Bravo Meets Adam West!,S01E36
+1,37,Under The Big Flop,S01E37
+1,38,Johnny Meets Donny Osmond,S01E38
 2,1,Bikini Space Planet,S02E01
 2,2,Moby Jerk,S02E02
-2,3,A Gel for Johnny,S02E03
-2,4,Johnny Get Your Tutu,S02E04
+2,3,A Gel For Johnny,S02E03
+2,4,"Johnny, Get Your Tutu",S02E04
 2,5,Johnny's Inferno,S02E05
 2,6,Forest Chump,S02E06
 2,7,Karma Krisis,S02E07
-2,8,A Star Is Bruised,S02E08
-2,9,The Prince and the Pinhead,S02E09
-2,10,Claws!,S02E10
-2,11,Cover Boy Johnny,S02E11
-2,12,To Helga and Back,S02E12
+2,8,A Star is Bruised,S02E08
+2,9,The Prince And The Pinhead,S02E09
+2,10,Claws,S02E10
+2,11,Cover Boy,S02E11
+2,12,To Helga And Back,S02E12
 2,13,Endless Bummer,S02E13
 2,14,Jailbird Johnny,S02E14
 2,15,Bravo 13,S02E15
@@ -61,62 +60,123 @@ SeasonNumber,EpisodeNumber,EpisodeName,AbbvCombo
 2,21,Charm School Johnny,S02E21
 2,22,Johnny and the Beanstalk,S02E22
 2,23,A Boy and His Bird,S02E23
-2,24,Ape Is Enough,S02E24
-2,25,Pinky and the Crab,S02E25
-2,26,Johnny's Sensitive Side,S02E26
-2,27,Panic in Jerky Town,S02E27
-2,28,Alien Confidential,S02E28
-2,29,Mama's New Boyfriend,S02E29
-2,30,Welcome to Ramdovia,S02E30
-2,31,The Lone Chipmunk,S02E31
-2,32,Johnny Goes to Camp,S02E32
-2,33,A League of His Own,S02E33
-2,34,Buffoon Lagoon,S02E34
-2,35,Johnny Goes to College,S02E35
-2,36,Johnny's Supermarket Boutique,S02E36
-2,37,A-Tom-inable Johnny,S02E37
-2,38,Johnny's Underground Adventure,S02E38
-2,39,The Johnny Bravo Affair,S02E39
-2,40,Dude Ranch Doofus,S02E40
-2,41,A Cake Too Far,S02E41
-2,42,Look Who's Drooling,S02E42
-2,43,"The Good, the Bad, and the Beefy",S02E43
-2,44,A Boy and His Bunny,S02E44
-2,45,The Unbravo,S02E45
-2,46,The Johnny Bravo Holiday Special,S02E46
-3,1,The Island of Mrs. Morceau,S03E01
-3,2,The Colour of Mustard,S03E02
-3,3,Third Dork from the Sun,S03E03
-3,4,The Hansel and Gretel Project,S03E04
-3,5,I.Q. Johnny,S03E05
-3,6,Get Stinky,S03E06
-3,7,Lord of the Links,S03E07
-3,8,Bootman,S03E08
-3,9,Freudian Feud,S03E09
-3,10,A Walk on the Stupid Side,S03E10
-3,11,Lone Star Bravo,S03E11
-3,12,Toy Boy Johnny,S03E12
-3,13,The Great Bunny Book Ban,S03E13
-3,14,Enter the Chipmunk,S03E14
-3,15,Frankenbravo,S03E15
-3,16,The Johnny Bravo Musical,S03E16
-3,17,What's Shakin',S03E17
-3,18,The Abominable Snow-Johnny,S03E18
-3,19,A Johnny Bravo Christmas,S03E19
+2,24,Ape is Enough,S02E24
+2,25,Panic In Jerky Town,S02E25
+2,26,Alien Confidential,S02E26
+2,27,Mama's New Boyfriend,S02E27
+2,28,The Man With the Golden Gut,S02E28
+2,29,"Welcome Back, Bravo",S02E29
+2,30,Aunt Katie's Farm,S02E30
+2,31,A League Of His Own,S02E31
+2,32,Johnny Goes To Camp,S02E32
+2,33,Buffoon Lagoon,S02E33
+2,34,Brave New Johnny,S02E34
+2,35,Witless,S02E35
+2,36,Carl Be Not Proud,S02E36
+2,37,El Bravo Magnifico,S02E37
+2,38,Johnny-O & Juliet,S02E38
+2,39,Clan of the Cave Boob,S02E39
+2,40,Galaxy Boy,S02E40
+2,41,Damien's Day Out,S02E41
+2,42,Noir Johnny,S02E42
+2,43,Hail To The Chump,S02E43
+2,44,A Fool For Sister Sara,S02E44
+2,45,Days Of Blunder,S02E45
+2,46,Pop Art Johnny,S02E46
+2,47,Dude Ranch Doofus,S02E47
+2,48,A Cake Too Far,S02E48
+2,49,Look Who's Drooling,S02E49
+2,50,Law and Disorder,S02E50
+2,51,Tooth or Consequences,S02E51
+2,52,The Unsinkable Johnny Bravo,S02E52
+2,53,Rashomoron,S02E53
+2,54,Free Pookey,S02E54
+2,55,Good Knight Johnny,S02E55
+2,56,Balloon Platoon,S02E56
+2,57,The Clueless Kid,S02E57
+2,58,Yukon Yutz,S02E58
+2,59,Prep-School Johnny,S02E59
+2,60,Send in the Clones,S02E60
+2,61,Loch Ness Johnny,S02E61
+2,62,Den Mother Johnny,S02E62
+2,63,Quo Doofus,S02E63
+2,64,As I Lay Hiccupping,S02E64
+2,65,Marine Maroon,S02E65
+2,66,Thunder God Johnny,S02E66
+3,1,Luke Perry's Guide To Love,S03E01
+3,2,In The Line of Johnny,S03E02
+3,3,Fugitive Johnny,S03E03
+3,4,Virtual Johnny,S03E04
+3,5,Hold That Schmoe,S03E05
+3,6,Hunted!,S03E06
+3,7,Candidate Johnny,S03E07
+3,8,Johnny B. Badd,S03E08
+3,9,Air Bravo,S03E09
+3,10,Scoop Bravo,S03E10
+3,11,The Incredible Shrinking Johnny,S03E11
+3,12,BackDraft,S03E12
+3,13,The Johnny Bravo Affair,S03E13
+3,14,Biosphere Johnny,S03E14
+3,15,Spa Spaz,S03E15
+3,16,Fool For A Day,S03E16
+3,17,In Your Dreams,S03E17
+3,18,Some Like It Stupid,S03E18
+3,19,Dental Hijinks,S03E19
+3,20,Little Red Riding Johnny,S03E20
+3,21,Pouch Potato,S03E21
+3,22,Jurassic Dork,S03E22
+3,23,Mascot Academy,S03E23
+3,24,Full Metal Johnny,S03E24
+3,25,Johnny on Ice!,S03E25
+3,26,Robo-Mama,S03E26
+3,27,"20,000 Leagues Over My Head",S03E27
+3,28,I Dream Of Johnny,S03E28
+3,29,One Angry Bravo,S03E29
+3,30,Carnival Of The Darned,S03E30
+3,31,A Walk On The Stupid Side,S03E31
+3,32,Lone Star Bravo,S03E32
+3,33,Enter The Chipmunk,S03E33
+3,34,The Great Bunny Book Ban,S03E34
+3,35,Toy Boy Johnny,S03E35
+3,36,FrankenBravo,S03E36
+3,37,Lodge Brother Johnny,S03E37
+3,38,Bootman,S03E38
+3,39,Freudian Dip,S03E39
+3,40,Lord of the Links,S03E40
+3,41,Chain Gang Johnny,S03E41
+3,42,Lumberjack Johnny,S03E42
+3,43,Auteur! Auteur!,S03E43
+3,44,Runaway Train,S03E44
+3,45,A Reject Runs Through It,S03E45
+3,46,The Island Of Mrs. Morceau,S03E46
+3,47,The Colour Of Mustard,S03E47
+3,48,Third Dork From The Sun,S03E48
+3,49,The Hansel and Gretel Project,S03E49
+3,50,I.Q. Johnny,S03E50
+3,51,Get Stinky!,S03E51
+3,52,A Johnny Bravo Christmas,S03E52
+3,53,"It's Valentine's Day, Johnny Bravo!",S03E53
 4,1,Johnny Bravo Goes to Hollywood,S04E01
 4,2,Traffic Troubles,S04E02
 4,3,My Funny Looking Friend,S04E03
 4,4,Win an El Toro Guapo,S04E04
 4,5,Witch-ay Woman,S04E05
 4,6,Home Alone,S04E06
-4,7,Miniature Golf,S04E07
-4,8,Johnny's Reunion,S04E08
-4,9,Good Knight Johnny,S04E09
-4,10,Lumberjack Johnny,S04E10
-4,11,Auteur! Auteur!,S04E11
-4,12,Runaway Train,S04E12
-4,13,The Final Episode,S04E13
-4,14,It's a Magical Life,S04E14
-4,15,The Hunk at the End of This Cartoon,S04E15
-4,16,The Time of My Life,S04E16
-4,17,A Johnny Bravo Valentine,S04E17
+4,7,Mini JB,S04E07
+4,8,Back from the Future,S04E08
+4,9,"Non, Oui, Oui Pour Johnny",S04E09
+4,10,That's Entertainment,S04E10
+4,11,Get Shovelized,S04E11
+4,12,T Is for Trouble,S04E12
+4,13,Gray Matters,S04E13
+4,14,Double Vision,S04E14
+4,15,It's A Magical Life,S04E15
+4,16,The Hunk At The End Of This Cartoon,S04E16
+4,17,The Time of My Life,S04E17
+4,18,Run Johnny Run,S04E18
+4,19,Wilderness Protection Program,S04E19
+4,20,A Page Right Out of History,S04E20
+4,21,Some Walk By Night,S04E21
+4,22,Adam West's Date-O-Rama,S04E22
+4,23,Johnny Makeover,S04E23
+4,24,Back On Shaq,S04E24

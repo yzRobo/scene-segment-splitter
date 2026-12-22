@@ -1,6 +1,7 @@
 """Tests for filename parsing, episode lists, detection choices and cut points.
 Run all tests with:  python -m unittest discover tests"""
 
+import csv
 import os
 import sys
 import unittest
@@ -70,6 +71,33 @@ class Lists(unittest.TestCase):
         for show in ("Doug", "Recess", "The Wild Thornberrys", "Rocket Power", "Hey Dude"):
             with self.subTest(show):
                 self.assertIsNone(find_for_show(show, folder, "_episodes", ".csv"))
+
+    def test_bundled_lists_are_consistent(self):
+        folder = os.path.join(APP_DIR, "episode_lists")
+        for name in sorted(os.listdir(folder)):
+            with self.subTest(name), open(os.path.join(folder, name), encoding="utf-8-sig",
+                                          newline="") as f:
+                rows = [(int(r["SeasonNumber"]), int(r["EpisodeNumber"]), r["EpisodeName"],
+                         r["AbbvCombo"]) for r in csv.DictReader(f)]
+                seasons = {}
+                for season, number, _, code in rows:
+                    self.assertEqual(code, f"S{season:02d}E{number:02d}")
+                    seasons.setdefault(season, []).append(number)
+                for season, numbers in seasons.items():  # no gaps, no repeats
+                    self.assertEqual(sorted(numbers), list(range(1, len(numbers) + 1)), season)
+                e = engine()
+                e._set_episode_list(os.path.join(folder, name))
+                for season, number, title, _ in rows:  # each title finds its own number
+                    found = e._find_matching_episode(title, season, number)
+                    self.assertEqual((found["season"], found["episode"]), (season, number), title)
+
+    def test_default_list_is_the_hey_arnold_list(self):
+        paths = ("episode_list.csv", os.path.join("episode_lists", "heyarnold__episodes.csv"))
+        texts = []
+        for p in paths:
+            with open(os.path.join(APP_DIR, p), encoding="utf-8-sig") as f:
+                texts.append(f.read())
+        self.assertEqual(*texts)
 
     def test_unknown_show_never_gets_another_shows_titles(self):
         e = engine()

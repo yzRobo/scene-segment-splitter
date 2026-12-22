@@ -147,7 +147,7 @@ Version 1.0.0 has no updater, so moving on from it takes one manual download.
 
 **For maintainers:** set `__version__` in `version.py`, then publish a release tagged
 `v<that version>`. Attach a zip of the repository
-(`git archive --format=zip --prefix=Scene-Segment-Splitter/ -o release.zip v1.1.0`)
+(`git archive --format=zip --prefix=Scene-Segment-Splitter/ -o release.zip v1.1.1`)
 or attach nothing, in which case GitHub's own source zip is used. Drafts and
 pre-releases are not offered to users.
 

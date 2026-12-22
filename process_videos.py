@@ -29,6 +29,7 @@ import os
 import re
 import sys
 import csv
+import hashlib
 import json
 import shutil
 import logging
@@ -94,6 +95,15 @@ _FILENAME_PATTERN = re.compile(
     r'|\s+-\s+\d{1,3}(?=\s+-\s))*)'
     r'(?:[\s\-:]+(?P<rest>.*))?$',
     re.IGNORECASE)
+
+
+# SHA-1 of every episode_list.csv released so far (LF line ends, stripped). An
+# unedited one must not count as the user's own list, whatever happened to the
+# Hey Arnold list it was copied from.
+SHIPPED_DEFAULT_LISTS = {
+    "1e94c6a3c24c24dc8970a80e35a264651a885965",
+    "e7dcb68c2a2dfc219077a663ae0d4b5627b1121c",
+}
 
 
 def show_key(name: str) -> str:
@@ -473,7 +483,7 @@ class VideoProcessor:
         try:
             with open(path, 'rb') as f:
                 mine = f.read().replace(b'\r\n', b'\n').strip()
-            if not mine:
+            if not mine or hashlib.sha1(mine).hexdigest() in SHIPPED_DEFAULT_LISTS:
                 return None
             if os.path.exists(bundled):
                 with open(bundled, 'rb') as f:
@@ -598,6 +608,12 @@ class VideoProcessor:
         if cands:
             scoped = [c for c in cands if season is None or c['season'] == season]
             return self._pick_from(scoped or cands, season, number)
+
+        # "Rasslor" for a list entry "Dial M for Monkey: Rasslor".
+        short = [i for lst in self.episode_map.values() for i in lst if ': ' in i['full_name']
+                 and self._normalize_title(i['full_name'].split(': ', 1)[1]) == search]
+        if len(short) == 1:
+            return short[0]
 
         # Fuzzy match: return the best key clearing the threshold + margin.
         def best_key(keys):
